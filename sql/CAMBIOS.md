@@ -48,3 +48,34 @@ Los cambios están marcados con `[v2]` dentro de los archivos.
 3. La aplicación ya **no recarga los datos** al arrancar si la base existe. Solo los crea la primera vez que se conecta a una base vacía, o cuando el `admin` lo pide desde *Bitácora*.
 4. Para que también funcione en **TiDB Cloud** (opción gratuita compatible con MySQL): en `02_datos_prueba.sql`, `@ahora - INTERVAL (p.n * 10) MINUTE` se escribió como `DATE_SUB(@ahora, INTERVAL p.n * 10 MINUTE)`, que da el mismo resultado en los tres motores.
 
+
+## Versión 4: control del inventario, permisos por rol y responsable de cada registro (noviembre 2026)
+
+Pedido de la docente: mejor control del inventario, definir qué tipo de usuario puede ingresar y retirar datos, y que cada registro guarde a la persona que tenía la sesión iniciada. Los cambios están marcados con `[v4]` en `01_estructura.sql`.
+
+**Las bases que ya existen se actualizan solas** al abrir la aplicación (`migrar_estructura()` en `app/bd.py`): no hay que borrar ni recargar nada. Funciona igual en MariaDB, MySQL 8 (Aiven) y TiDB.
+
+### 01_estructura.sql
+
+1. **Tabla nueva `permisos_rol`**: qué puede hacer el Empleado y el Supervisor (consultar, registrar entrada, consumo, merma, ajuste, cancelar, alertas, descuentos, reportes, etc.). El Administrador siempre tiene todo y las funciones de administración no se delegan. Si una acción no tiene fila, se usa el valor por defecto de `app/permisos.py`.
+2. **`lotes.id_usuario_registro`**: quién dio de alta el lote (llave hacia `usuarios`).
+3. **`movimientos_inventario`**: tipos nuevos `Entrada`, `Ajuste` (conteo físico) y `Cancelacion`, y columna `id_movimiento_origen` (qué movimiento anula una cancelación). En `Ajuste` y `Cancelacion` la cantidad lleva signo. **Nada se borra**: un error se corrige cancelando, lo que crea el movimiento inverso con su motivo y su responsable.
+4. **`usuarios.intentos_fallidos` y `usuarios.bloqueado_hasta`**: tras 3 intentos fallidos la cuenta se bloquea 5 minutos.
+5. **`bitacora_auditoria`**: eventos nuevos `LOGIN`, `LOGOUT`, `LOGIN_FALLIDO`, `BLOQUEO` y `DENEGADO` (intento de hacer algo que el rol no permite), y columna `origen` (Escritorio o Navegador).
+
+### 02_datos_prueba.sql
+
+1. Cada lote tiene su responsable y su movimiento de `Entrada`.
+2. Ejemplos de los movimientos nuevos: un consumo capturado en el lote equivocado y su cancelación, y un ajuste por conteo físico de −2 kg en las papas congeladas.
+3. Las existencias siguen cuadrando: `cantidad_actual = entradas − consumos − mermas ± ajustes ± cancelaciones`.
+
+### 03_consultas.sql
+
+1. La consulta 5 (mermas) ya no cuenta las mermas que se cancelaron.
+
+### Lo que hace la aplicación con esto
+
+- El responsable de cada entrada, salida, merma, ajuste y cancelación **siempre** es el usuario con sesión iniciada; el formulario lo muestra y no se puede cambiar.
+- *Movimientos* (kardex): todo lo que entra y sale, con saldo por lote, filtros y CSV. Sin el permiso «Ver movimientos de otras personas», cada quien ve solo lo suyo.
+- *Permisos por rol* y *Validar permisos* (solo Administrador): la matriz de permisos y una prueba automática que intenta cada acción con una cuenta de cada rol y compara con lo configurado, sin cambiar datos.
+- Los consumos y mermas cancelados ya no cuentan en el riesgo de merma (RF-004) ni en el reporte de mermas (RF-016).

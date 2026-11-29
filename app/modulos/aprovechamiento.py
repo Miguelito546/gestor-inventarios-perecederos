@@ -9,7 +9,8 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from ..bd import auditar, bd
 from ..motor import candado, config_sucursal
-from ..seguridad import requiere_rol, sucursal_actual, usuario, verificar_sucursal
+from ..permisos import requiere_permiso
+from ..seguridad import sucursal_actual, usuario, verificar_sucursal
 from .inventario import a_decimal
 
 bp = Blueprint("aprovechamiento", __name__)
@@ -17,7 +18,7 @@ bp = Blueprint("aprovechamiento", __name__)
 
 # ---------------------------------------------------------------- RF-014
 @bp.route("/descuentos", methods=["GET", "POST"])
-@requiere_rol("Supervisor", "Administrador")
+@requiere_permiso("aprovechamiento.autorizar")
 def descuentos():
     base = bd()
     suc = sucursal_actual()
@@ -78,7 +79,7 @@ def lotes_elegibles(base, id_sucursal):
 
 
 @bp.route("/donaciones", methods=["GET", "POST"])
-@requiere_rol("Supervisor", "Administrador")
+@requiere_permiso("aprovechamiento.autorizar")
 def donaciones():
     base = bd()
     suc = sucursal_actual()

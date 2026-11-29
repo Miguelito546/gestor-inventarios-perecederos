@@ -21,14 +21,20 @@
   });
 
   /* ---------- Modo claro / oscuro ---------- */
-  const botonTema = document.querySelector('[data-cambiar-tema]');
+  const botonesTema = document.querySelectorAll('[data-cambiar-tema]');
   function temaActual() {
     return raiz.dataset.tema || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
   }
+  // El botón dice a qué modo cambia («Modo oscuro» o «Modo claro»), con texto visible.
   function rotularTema() {
-    if (botonTema) botonTema.setAttribute('aria-label', temaActual() === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    const oscuro = temaActual() === 'oscuro';
+    botonesTema.forEach((b) => {
+      b.setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      const texto = b.querySelector('[data-texto-tema]');
+      if (texto) texto.textContent = oscuro ? 'Modo claro' : 'Modo oscuro';
+    });
   }
-  if (botonTema) {
+  botonesTema.forEach((botonTema) => {
     rotularTema();
     botonTema.addEventListener('click', () => {
       const nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
@@ -37,7 +43,7 @@
       rotularTema();
       window.dispatchEvent(new Event('cambio-tema'));
     });
-  }
+  });
 
   /* ---------- Tablas: en celular cada fila se muestra como tarjeta ---------- */
   document.querySelectorAll('table.tabla').forEach(tabla => {

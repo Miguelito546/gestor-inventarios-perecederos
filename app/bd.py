@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pymysql
 from pymysql.constants import CLIENT
-from flask import g
+from flask import g, has_request_context
 
 import configuracion as cfg
 
@@ -71,6 +71,9 @@ class BD:
 
     def ex(self, sql, args=None):
         """Ejecuta una escritura y devuelve el id insertado (o filas afectadas si no hay id)."""
+        if has_request_context() and g.get("prueba_permisos"):
+            from .permisos import EscrituraEnPrueba
+            raise EscrituraEnPrueba(sql.split()[0])  # «Validar permisos» nunca cambia datos
         with self.cx.cursor() as c:
             filas = c.execute(sql, args)
             return c.lastrowid or filas
@@ -108,11 +111,22 @@ def cerrar_bd(_exc=None):
         conexion.cerrar()
 
 
+def origen_actual():
+    """Desde dónde se hizo la operación: la ventana del .exe o un navegador."""
+    try:
+        from flask import has_request_context, session
+        if not has_request_context():
+            return None
+        return "Escritorio" if session.get("origen") == "escritorio" else "Navegador"
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def auditar(base, id_usuario, tabla, operacion, detalles):
-    """RNF-011: cada alta, modificación o eliminación queda con usuario, fecha y hora."""
+    """RNF-011: cada alta, modificación o eliminación queda con usuario, fecha, hora y origen."""
     base.ex(
-        "INSERT INTO bitacora_auditoria (id_usuario, tabla_afectada, operacion, detalles) VALUES (%s,%s,%s,%s)",
-        (id_usuario, tabla, operacion, detalles),
+        "INSERT INTO bitacora_auditoria (id_usuario, tabla_afectada, operacion, detalles, origen) VALUES (%s,%s,%s,%s,%s)",
+        (id_usuario, tabla, operacion, detalles, origen_actual()),
     )
 
 
@@ -158,7 +172,7 @@ def reiniciar_base():
     ejecutar_script("02_datos_prueba.sql")
 
 
-# ---------------------------------------------------------------- Base compartida entre varias copias
+# ---------------------------------------------------------------- Actualización de la estructura
 TABLAS_EXTRA = """
 CREATE TABLE IF NOT EXISTS `simulador_modos` (
     `id_equipo` INT PRIMARY KEY,
@@ -166,13 +180,76 @@ CREATE TABLE IF NOT EXISTS `simulador_modos` (
 ) ENGINE=InnoDB
 """
 
+TABLA_PERMISOS = """
+CREATE TABLE IF NOT EXISTS `permisos_rol` (
+    `rol` ENUM('Empleado', 'Supervisor') NOT NULL,
+    `permiso` VARCHAR(60) NOT NULL,
+    `permitido` TINYINT(1) NOT NULL DEFAULT 0,
+    `id_usuario_modifico` INT NULL,
+    `fecha_modificacion` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`rol`, `permiso`)
+) ENGINE=InnoDB
+"""
 
-def asegurar_tablas_extra():
-    """Tablas de apoyo del prototipo (no forman parte del modelo de la SRS)."""
+TIPOS_MOVIMIENTO = "ENUM('Consumo', 'Merma', 'Ajuste_Descuento', 'Donacion', 'Entrada', 'Ajuste', 'Cancelacion')"
+OPERACIONES_BITACORA = "ENUM('INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'LOGIN_FALLIDO', 'BLOQUEO', 'DENEGADO')"
+
+
+def _tipo_columna(c, tabla, columna):
+    c.execute("SELECT COLUMN_TYPE AS t FROM information_schema.columns "
+              "WHERE table_schema = DATABASE() AND table_name = %s AND column_name = %s", (tabla, columna))
+    fila = c.fetchone()
+    return fila["t"] if fila else None
+
+
+def migrar_estructura():
+    """Lleva una base creada con una versión anterior a la estructura actual (versión 4).
+
+    Solo agrega lo que falta: no borra ni cambia datos existentes, y se puede ejecutar
+    las veces que sea (cada copia de la aplicación lo revisa al arrancar). Funciona igual
+    en MariaDB, MySQL 8 (Aiven) y TiDB, que no aceptan todos "ADD COLUMN IF NOT EXISTS".
+    """
     cx = conectar()
     with cx.cursor() as c:
         c.execute(TABLAS_EXTRA)
+        c.execute(TABLA_PERMISOS)
+        if _tipo_columna(c, "usuarios", "intentos_fallidos") is None:
+            c.execute("ALTER TABLE usuarios ADD COLUMN intentos_fallidos INT NOT NULL DEFAULT 0")
+        if _tipo_columna(c, "usuarios", "bloqueado_hasta") is None:
+            c.execute("ALTER TABLE usuarios ADD COLUMN bloqueado_hasta DATETIME NULL")
+        tipo = _tipo_columna(c, "movimientos_inventario", "tipo_movimiento") or ""
+        if "Cancelacion" not in tipo:
+            c.execute(f"ALTER TABLE movimientos_inventario MODIFY tipo_movimiento {TIPOS_MOVIMIENTO} NOT NULL")
+        if _tipo_columna(c, "movimientos_inventario", "id_movimiento_origen") is None:
+            c.execute("ALTER TABLE movimientos_inventario ADD COLUMN id_movimiento_origen INT NULL")
+        operacion = _tipo_columna(c, "bitacora_auditoria", "operacion") or ""
+        if "DENEGADO" not in operacion:
+            c.execute(f"ALTER TABLE bitacora_auditoria MODIFY operacion {OPERACIONES_BITACORA} NOT NULL")
+        if _tipo_columna(c, "bitacora_auditoria", "origen") is None:
+            c.execute("ALTER TABLE bitacora_auditoria ADD COLUMN origen VARCHAR(20) NULL")
+        if _tipo_columna(c, "lotes", "id_usuario_registro") is None:
+            c.execute("ALTER TABLE lotes ADD COLUMN id_usuario_registro INT NULL")
+            # Lotes que ya existían: el responsable es quien aparece en su primer cambio de estado.
+            c.execute("UPDATE lotes l SET id_usuario_registro = (SELECT h.id_usuario FROM historial_estados_lote h "
+                      "WHERE h.id_lote = l.id_lote AND h.estado_anterior IS NULL AND h.id_usuario IS NOT NULL "
+                      "ORDER BY h.id_historial_estado LIMIT 1)")
+            # Cada lote anterior recibe su movimiento de Entrada para que aparezca en el historial de movimientos.
+            c.execute("SELECT id_usuario FROM usuarios WHERE rol = 'Administrador' ORDER BY id_usuario LIMIT 1")
+            admin = (c.fetchone() or {}).get("id_usuario")
+            if admin:
+                c.execute("INSERT INTO movimientos_inventario (id_lote, id_usuario, tipo_movimiento, cantidad, motivo_merma, "
+                          "sugerido_por_fefo, fecha_movimiento) SELECT l.id_lote, COALESCE(l.id_usuario_registro, %s), "
+                          "'Entrada', l.cantidad_inicial, IF(l.id_usuario_registro IS NULL, "
+                          "'Recepción del lote (registrada antes de la v4: sin responsable guardado)', 'Recepción del lote'), "
+                          "0, l.fecha_recepcion FROM lotes l "
+                          "WHERE NOT EXISTS (SELECT 1 FROM movimientos_inventario m WHERE m.id_lote = l.id_lote "
+                          "AND m.tipo_movimiento = 'Entrada')", (admin,))
+            log.info("Estructura actualizada a la versión 4 (permisos por rol y responsable de cada movimiento)")
     cx.close()
+
+
+# Nombre anterior, por compatibilidad
+asegurar_tablas_extra = migrar_estructura
 
 
 def preparar_base(reiniciar=False):
@@ -191,7 +268,7 @@ def preparar_base(reiniciar=False):
         if reiniciar or not base_existe():
             reiniciar_base()
             creada = True
-        asegurar_tablas_extra()
+        migrar_estructura()
         return creada
     finally:
         try:

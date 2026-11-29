@@ -17,6 +17,7 @@ USE `kfc_inventory_db`;
 SET NAMES utf8mb4;
 
 -- Limpieza previa opcional de tablas (en orden inverso por las FK)
+DROP TABLE IF EXISTS `permisos_rol`;
 DROP TABLE IF EXISTS `simulador_modos`;
 DROP TABLE IF EXISTS `bitacora_auditoria`;
 DROP TABLE IF EXISTS `detalle_donacion_lotes`;
@@ -88,6 +89,8 @@ CREATE TABLE `usuarios` (
     `password_hash` VARCHAR(255) NOT NULL COMMENT 'Contraseña cifrada Hash (RNF-003)',
     `rol` ENUM('Empleado', 'Supervisor', 'Administrador') NOT NULL,
     `activo` TINYINT(1) DEFAULT 1,
+    `intentos_fallidos` INT NOT NULL DEFAULT 0 COMMENT 'Intentos de inicio de sesión fallidos seguidos (RF-001) [v4]',
+    `bloqueado_hasta` DATETIME NULL COMMENT 'Cuenta bloqueada hasta esta hora tras 3 intentos fallidos (RF-001) [v4]',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     -- [v2] RESTRICT en lugar de SET NULL: un empleado sin sucursal se confundiría con un administrador global (RNF-004)
@@ -134,12 +137,14 @@ CREATE TABLE `lotes` (
     `fecha_caducidad` DATETIME NOT NULL,
     `estado_lote` ENUM('Fresco', 'Próximo a vencer', 'Vencido', 'Retenido') DEFAULT 'Fresco' COMMENT 'Estado del lote (RF-003)',
     `riesgo_merma` ENUM('Bajo', 'Medio', 'Alto', 'Sin datos') DEFAULT 'Sin datos' COMMENT 'Riesgo de merma (RF-004)',
+    `id_usuario_registro` INT NULL COMMENT 'Persona que registró la entrada del lote (RNF-011) [v4]',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`id_insumo`) REFERENCES `insumos`(`id_insumo`),
     FOREIGN KEY (`id_proveedor`) REFERENCES `proveedores`(`id_proveedor`),
     FOREIGN KEY (`id_sucursal`) REFERENCES `sucursales`(`id_sucursal`),
     FOREIGN KEY (`id_equipo`) REFERENCES `equipos_almacenamiento`(`id_equipo`),
+    FOREIGN KEY (`id_usuario_registro`) REFERENCES `usuarios`(`id_usuario`) ON DELETE SET NULL,
     CONSTRAINT `chk_cantidad_positiva` CHECK (`cantidad_actual` >= 0)
 ) ENGINE=InnoDB;
 
@@ -159,13 +164,15 @@ CREATE TABLE `movimientos_inventario` (
     `id_movimiento` INT AUTO_INCREMENT PRIMARY KEY,
     `id_lote` INT NOT NULL,
     `id_usuario` INT NOT NULL,
-    `tipo_movimiento` ENUM('Consumo', 'Merma', 'Ajuste_Descuento', 'Donacion') NOT NULL,
-    `cantidad` DECIMAL(10,2) NOT NULL,
+    `tipo_movimiento` ENUM('Consumo', 'Merma', 'Ajuste_Descuento', 'Donacion', 'Entrada', 'Ajuste', 'Cancelacion') NOT NULL COMMENT '[v4] Entrada, Ajuste (conteo físico) y Cancelacion',
+    `cantidad` DECIMAL(10,2) NOT NULL COMMENT 'En Ajuste y Cancelacion lleva signo: + suma al lote, - resta',
     `motivo_merma` VARCHAR(255) NULL COMMENT 'Obligatorio en tipo Merma (RF-007, RN-005)',
     `sugerido_por_fefo` TINYINT(1) DEFAULT 1 COMMENT 'Registra si aceptó la recomendación FEFO',
+    `id_movimiento_origen` INT NULL COMMENT 'En una Cancelacion: el movimiento que anula [v4]',
     `fecha_movimiento` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`id_lote`) REFERENCES `lotes`(`id_lote`),
-    FOREIGN KEY (`id_usuario`) REFERENCES `usuarios`(`id_usuario`)
+    FOREIGN KEY (`id_usuario`) REFERENCES `usuarios`(`id_usuario`),
+    FOREIGN KEY (`id_movimiento_origen`) REFERENCES `movimientos_inventario`(`id_movimiento`)
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------
@@ -268,8 +275,9 @@ CREATE TABLE `bitacora_auditoria` (
     `id_bitacora` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `id_usuario` INT NULL,
     `tabla_afectada` VARCHAR(50) NOT NULL,
-    `operacion` ENUM('INSERT', 'UPDATE', 'DELETE') NOT NULL,
+    `operacion` ENUM('INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'LOGIN_FALLIDO', 'BLOQUEO', 'DENEGADO') NOT NULL COMMENT '[v4] eventos de sesión y accesos denegados',
     `detalles` TEXT NULL,
+    `origen` VARCHAR(20) NULL COMMENT 'Escritorio (.exe) o Navegador [v4]',
     `fecha_registro` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`id_usuario`) REFERENCES `usuarios`(`id_usuario`) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -283,4 +291,21 @@ CREATE TABLE `bitacora_auditoria` (
 CREATE TABLE `simulador_modos` (
     `id_equipo` INT PRIMARY KEY,
     `modo` VARCHAR(12) NOT NULL DEFAULT 'normal'
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------------
+-- 10. PERMISOS POR ROL (versión 4)
+-- Qué puede hacer cada rol. Si una acción no tiene fila, se usa el valor por
+-- defecto definido en la aplicación (app/permisos.py). El Administrador siempre
+-- tiene todos los permisos y por eso no se guarda aquí.
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE `permisos_rol` (
+    `rol` ENUM('Empleado', 'Supervisor') NOT NULL,
+    `permiso` VARCHAR(60) NOT NULL,
+    `permitido` TINYINT(1) NOT NULL DEFAULT 0,
+    `id_usuario_modifico` INT NULL,
+    `fecha_modificacion` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`rol`, `permiso`),
+    FOREIGN KEY (`id_usuario_modifico`) REFERENCES `usuarios`(`id_usuario`) ON DELETE SET NULL
 ) ENGINE=InnoDB;

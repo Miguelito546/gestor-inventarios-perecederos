@@ -23,7 +23,7 @@ def main():
 
     puerto = puerto_libre(cfg.PUERTO_APP)
     url = f"http://localhost:{puerto}"
-    print("\n  Gestor de Inventarios Perecederos - prototipo v1")
+    print("\n  Gestor de Inventarios Perecederos - prototipo v2")
     print(f"  Abre en tu navegador:  {url}")
     if cfg.PERMITIR_RED and ip_local():
         print(f"  Desde otro equipo o celular de la misma red:  http://{ip_local()}:{puerto}")

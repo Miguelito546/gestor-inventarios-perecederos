@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Validar permisos{% endblock %}
+{% block contenido %}
+<div class="tarjeta destacado-prueba">
+  <span class="icono-grande" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">{{ iconos['validar']|safe }}</svg></span>
+  <div>
+    <span class="sobretitulo">Pruebas de seguridad</span>
+    <h1>Validar permisos</h1>
+    <p class="tenue">Intenta cada acción con una cuenta real de cada rol (Empleado, Supervisor y Administrador) y compara la respuesta del sistema con lo configurado en «Permisos por rol». Las pruebas se detienen justo en la revisión del permiso: no se guarda ni se cambia ningún dato.</p>
+  </div>
+  <form method="post"><button class="btn">Ejecutar pruebas</button></form>
+</div>
+{% if filas %}
+{% set total = filas|sum(attribute='total') %}{% set bien = filas|sum(attribute='coinciden') %}
+<p class="tenue">Prueba ejecutada {{ hora|fecha }} por {{ u.nombre_completo }}. Cuentas usadas:
+  {% for rol, c in cuentas.items() %}{% if c %}<b>{{ c.username }}</b> ({{ rol }}){% else %}sin cuenta activa de {{ rol }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}.</p>
+<section class="tarjeta sin-relleno" aria-label="Resultados por rol">
+  <div class="tabla-scroll plano"><table class="tabla">
+    <tr><th>Operación probada</th><th>Empleado</th><th>Supervisor</th><th>Administrador</th><th>Coincide</th></tr>
+    {% for f in filas %}
+    <tr class="{{ 'fila-rojo' if f.coinciden < f.total }}">
+      <td><b>{{ f.texto }}</b><br><small class="tenue">{{ f.metodo }} {{ f.ruta }}</small></td>
+      {% for rol in ('Empleado', 'Supervisor', 'Administrador') %}{% set r = f.roles[rol] %}
+      <td><span class="etiqueta {{ 'verde' if r.resultado == 'Permitido' else 'gris' if r.resultado == 'Bloqueado' else 'rojo' }}">{{ r.resultado }}</span>
+        {% if r.ok == false %}<br><small class="texto-rojo">Se esperaba: {{ r.esperado }}</small>{% endif %}</td>
+      {% endfor %}
+      <td class="{{ 'texto-verde' if f.coinciden == f.total else 'texto-rojo' }}">{{ f.coinciden }} de {{ f.total }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% else %}
+{{ vacio("Pulsa «Ejecutar pruebas» para revisar que cada rol solo pueda hacer lo que tiene permitido.", icono="✓") }}
+{% endif %}
+{% endblock %}

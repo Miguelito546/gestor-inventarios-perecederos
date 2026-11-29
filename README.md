@@ -1,6 +1,6 @@
 # Gestor Inteligente de Inventarios y Trazabilidad de Productos Perecederos
 
-Prototipo v1 de la aplicación descrita en la SRS v0.2 (Equipo 1, Fundamentos de Ingeniería de Software, ITVH).
+Prototipo v2 de la aplicación descrita en la SRS v0.2 (Equipo 1, Fundamentos de Ingeniería de Software, ITVH).
 Es una aplicación de escritorio para Windows (**GestorInventarios.exe**) hecha con Python + Flask, con una **base de datos MariaDB/MySQL compartida** por todas las computadoras. También se puede abrir en el navegador, en computadora o celular.
 Usa solo **datos ficticios** (RNF-013) y un **simulador IoT** para las temperaturas.
 
@@ -102,6 +102,18 @@ Para generar el .exe en tu propia PC: `pip install -r requirements-escritorio.tx
 | `supervisor2` | Supervisor | Plaza Galerías |
 | `empleado2` | Empleado | Plaza Galerías |
 
+### Qué puede hacer cada rol
+
+| Acción | Empleado | Supervisor | Administrador |
+|---|---|---|---|
+| Consultar inventario, registrar entrada, salida (consumo) y merma | Sí | Sí | Sí |
+| Ver movimientos de otras personas | No (solo los suyos) | Sí | Sí |
+| Ajuste por conteo físico, cancelar un movimiento, atender alertas | No | Sí | Sí |
+| Descuentos, donaciones, trazabilidad, reportes, catálogos, simulador | No | Sí | Sí |
+| Usuarios, sucursales, permisos y bitácora | No | No | Sí |
+
+Son los valores iniciales: el `admin` los cambia en *Administración → Permisos por rol* y los comprueba en *Validar permisos*. Cada registro guarda a la persona con la sesión iniciada; tras 3 contraseñas incorrectas seguidas la cuenta se bloquea 5 minutos.
+
 ### Antes de cada presentación
 
 Como `admin`, en *Bitácora → Reiniciar datos de demostración*. Borra todo y vuelve a cargar los datos de prueba **con las fechas de ese día**.
@@ -113,15 +125,15 @@ Desde el celular (misma red Wi-Fi, con el .exe abierto en una PC): abre `http://
 
 ## 6. Guion sugerido para la demostración
 
-1. **RF-001**: entra con una contraseña mal escrita (el mensaje no dice qué dato falló) y luego como `empleado`.
+1. **RF-001**: entra con una contraseña mal escrita (el mensaje no dice qué dato falló, pero sí cuántos intentos quedan) y luego como `empleado`. Arriba a la derecha está el botón **Modo oscuro / Modo claro**.
 2. **RF-002**: en *Inventario*, los colores por estado y los filtros.
-3. **RF-006 y RF-007**: *Registrar lote*, y luego *Consumo / merma*. El sistema sugiere el lote que vence primero (FEFO) y no deja consumir un lote vencido.
-4. Entra como `supervisor`. En *Alertas* hay una de caducidad y otra de un lote vencido. Atiéndelas y ciérralas con comentario (RF-012).
+3. **RF-006 y RF-007**: *Entrada de producto*, y luego *Salida y merma*. El sistema sugiere el lote que vence primero (FEFO), no deja consumir un lote vencido y muestra que el responsable se toma de la sesión. En *Movimientos* el empleado ve solo lo que él registró; si intenta abrir *Reportes*, el sistema lo impide y lo anota en la bitácora.
+4. Entra como `supervisor`. En *Movimientos* ve los de todos, cancela un consumo (con motivo) y hace un *Ajuste por conteo físico*. En *Alertas* hay una de caducidad y otra de un lote vencido. Atiéndelas y ciérralas con comentario (RF-012).
 5. **RF-011 en vivo**: como `admin`, en *Sucursales y umbrales*, baja el **tiempo tolerado a 1 minuto**. En *Simulador IoT*, da **Simular falla** a un refrigerador. En 1 o 2 minutos aparece la alerta crítica y los lotes de ese equipo pasan a **Retenido**. En *Monitoreo* la gráfica marca las lecturas en rojo (RF-009). Para cerrar la alerta, decide por cada lote si se libera o se da de baja.
 6. **RF-014 y RF-015**: *Descuentos* (10 % o 25 % según los días) y *Donaciones* (folio, confirmar entrega).
 7. **RF-013**: *Trazabilidad*. Busca "Avícola" y abre *Lotes afectados* (exporta CSV).
 8. **RF-016**: *Reportes* en pantalla, PDF y CSV.
-9. **RF-017 y RF-018**: como `admin`, en *Usuarios* y *Sucursales y umbrales*. Revisa también la *Bitácora* (RNF-011).
+9. **RF-017 y RF-018**: como `admin`, en *Usuarios* y *Sucursales y umbrales*. En *Permisos por rol* cambia un permiso y comprueba en *Validar permisos* que todo coincide. Revisa también la *Bitácora* (RNF-011): quién hizo qué, cuándo y desde dónde.
 10. **RNF-004**: entra como `supervisor2`; solo ve Plaza Galerías.
 
 ---
@@ -138,7 +150,8 @@ Desde el celular (misma red Wi-Fi, con el .exe abierto en una PC): abre `http://
 | RF-013 | `app/modulos/trazabilidad.py` (módulo Trazabilidad) |
 | RF-014, RF-015 | `app/modulos/aprovechamiento.py` |
 | RF-016 | `app/modulos/reportes.py` (módulo Reportes) |
-| RF-017, RF-018, bitácora | `app/modulos/administracion.py` |
+| RF-017, RF-018, bitácora, permisos por rol y validación | `app/modulos/administracion.py`, `app/permisos.py` |
+| Movimientos (kardex), ajuste por conteo y cancelación | `app/modulos/movimientos.py` |
 | Diseño: tokens (colores, tipografía, espacios), modo oscuro, responsive y estados de carga/vacío/error | `app/static/css/estilos.css`, `app/static/js/interfaz.js`, `app/templates/base.html` |
 | Ventana de escritorio (.exe) y arranque | `escritorio.py`, `GestorInventarios.spec`, `app/arranque.py`, `.github/workflows/generar-exe.yml` |
 | Conexión a la base compartida y turnos entre computadoras | `conexion.ini`, `configuracion.py`, `app/bd.py` |

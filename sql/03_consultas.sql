@@ -107,6 +107,7 @@ JOIN insumos i ON l.id_insumo = i.id_insumo
 JOIN sucursales s ON l.id_sucursal = s.id_sucursal
 WHERE m.tipo_movimiento = 'Merma'
   AND m.fecha_movimiento >= NOW() - INTERVAL 30 DAY -- [v2] periodo relativo (últimos 30 días)
+  AND NOT EXISTS (SELECT 1 FROM movimientos_inventario c WHERE c.id_movimiento_origen = m.id_movimiento) -- [v4] sin mermas canceladas
 GROUP BY s.nombre, i.nombre, m.motivo_merma, i.unidad_medida;
 
 -- ----------------------------------------------------------------------------

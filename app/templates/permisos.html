@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Permisos por rol{% endblock %}
+{% block contenido %}
+<form method="post">
+<div class="encabezado">
+  <div><h1>¿Quién puede hacer qué?</h1>
+    <p>Activa o desactiva cada acción por rol. El sistema lo revisa en cada pantalla y en cada botón, y guarda en la bitácora quién cambió un permiso.
+    {% if ultimo %}Último cambio: {{ ultimo.fecha_registro|fecha }} por {{ ultimo.nombre_completo }}.{% endif %}</p></div>
+  <div class="acciones">
+    <button class="btn claro" name="accion" value="restaurar" formnovalidate>Restaurar valores iniciales</button>
+    <button class="btn" name="accion" value="guardar">Guardar cambios</button>
+  </div>
+</div>
+<section class="tarjeta sin-relleno" aria-label="Matriz de permisos">
+  <div class="tabla-scroll plano"><table class="tabla matriz">
+    <tr><th>Acción</th>{% for rol in roles %}<th class="centro">{{ rol }}</th>{% endfor %}<th class="centro">Administrador</th></tr>
+    {% for grupo, filas in grupos.items() %}
+    <tr class="grupo"><th colspan="4">{{ grupo }}</th></tr>
+    {% for f in filas %}
+    <tr>
+      <td><b>{{ f.texto }}</b><br><small class="tenue">{{ f.ayuda }}</small></td>
+      {% for rol in roles %}
+      <td class="centro">
+        <label class="interruptor"><input type="checkbox" name="{{ rol }}|{{ f.clave }}" {% if f.valores[rol] %}checked{% endif %}>
+          <span class="pista" aria-hidden="true"></span><span class="solo-lector">{{ f.texto }} para {{ rol }}</span></label>
+      </td>
+      {% endfor %}
+      <td class="centro"><span class="etiqueta verde">Siempre</span></td>
+    </tr>
+    {% endfor %}
+    {% endfor %}
+    <tr class="grupo"><th colspan="4">Administración <small>(solo el Administrador; no se puede delegar)</small></th></tr>
+    {% for clave, _g, texto, ayuda in solo_admin %}
+    <tr class="tenue">
+      <td><b>{{ texto }}</b><br><small>{{ ayuda }}</small></td>
+      <td class="centro"><span class="candado" title="Bloqueado para este rol">Bloqueado</span></td>
+      <td class="centro"><span class="candado" title="Bloqueado para este rol">Bloqueado</span></td>
+      <td class="centro"><span class="etiqueta verde">Siempre</span></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+</form>
+<div class="aviso info"><div>El Administrador conserva todos los permisos para que nadie quede sin acceso, y las funciones de administración no se delegan (así nadie puede darse permisos a sí mismo). Después de guardar, usa <a href="{{ url_for('admin.validar') }}">Validar permisos</a> para comprobar que cada rol obtiene lo esperado.</div></div>
+{% endblock %}

@@ -1,9 +1,10 @@
 """Sesión, roles y control de acceso por sucursal (RF-001, RNF-003, RNF-004)."""
 from functools import wraps
 
-from flask import abort, flash, g, redirect, request, session, url_for
+from flask import abort, g, redirect, request, session, url_for
 
 from .bd import bd
+from .permisos import PermisoDenegado
 
 ROLES = ("Empleado", "Supervisor", "Administrador")
 
@@ -33,14 +34,14 @@ def requiere_sesion(vista):
 
 
 def requiere_rol(*roles):
+    """Restringe por rol fijo. Para lo configurable se usa permisos.requiere_permiso."""
     def decorador(vista):
         @wraps(vista)
         def envoltura(*a, **k):
             if not usuario():
                 return redirect(url_for("auth.login", siguiente=request.path))
             if usuario()["rol"] not in roles:
-                flash("Tu rol no tiene permiso para esta sección.", "error")
-                return redirect(url_for("panel.inicio"))
+                raise PermisoDenegado("admin.usuarios" if roles == ("Administrador",) else request.endpoint or "")
             return vista(*a, **k)
 
         return envoltura

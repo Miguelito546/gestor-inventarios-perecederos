@@ -2,7 +2,8 @@
 from flask import Blueprint, abort, render_template, request
 
 from ..bd import bd
-from ..seguridad import es_admin, requiere_rol, requiere_sesion, usuario, verificar_sucursal
+from ..permisos import requiere_permiso
+from ..seguridad import es_admin, usuario, verificar_sucursal
 from .reportes import respuesta_csv
 
 bp = Blueprint("trazabilidad", __name__)
@@ -24,7 +25,7 @@ def filtro_sucursal(sql, args):
 
 
 @bp.route("/trazabilidad")
-@requiere_rol("Supervisor", "Administrador")
+@requiere_permiso("trazabilidad.ver")
 def buscar():
     base = bd()
     texto = request.args.get("q", "").strip()
@@ -40,7 +41,7 @@ def buscar():
 
 
 @bp.route("/trazabilidad/afectados")
-@requiere_rol("Supervisor", "Administrador")
+@requiere_permiso("trazabilidad.ver")
 def afectados():
     """Ante una alerta sanitaria: todos los lotes de un proveedor/insumo en un periodo, y sus sucursales."""
     base = bd()
@@ -72,7 +73,7 @@ def afectados():
 
 
 @bp.route("/lote/<int:id_lote>")
-@requiere_sesion
+@requiere_permiso("inventario.ver")
 def lote(id_lote):
     """Ficha completa del lote: origen, ubicación, movimientos, estados, alertas, descuentos y donaciones."""
     base = bd()
@@ -80,9 +81,10 @@ def lote(id_lote):
     if not l:
         abort(404)
     verificar_sucursal(l["id_sucursal"])
-    movimientos = base.q(
-        "SELECT m.*, u.nombre_completo FROM movimientos_inventario m JOIN usuarios u ON u.id_usuario = m.id_usuario "
-        "WHERE m.id_lote = %s ORDER BY m.fecha_movimiento", (id_lote,))
+    from .movimientos import KARDEX
+    movimientos = base.q(KARDEX + " AND k.id_lote = %s ORDER BY k.fecha_movimiento, k.id_movimiento",
+                         (l["id_sucursal"], id_lote))
+    registro = base.q1("SELECT nombre_completo FROM usuarios WHERE id_usuario = %s", (l["id_usuario_registro"],))
     estados = base.q(
         "SELECT h.*, u.nombre_completo FROM historial_estados_lote h LEFT JOIN usuarios u ON u.id_usuario = h.id_usuario "
         "WHERE h.id_lote = %s ORDER BY h.fecha_cambio, h.id_historial_estado", (id_lote,))
@@ -97,4 +99,5 @@ def lote(id_lote):
         "FROM detalle_donacion_lotes d JOIN propuestas_donacion p ON p.id_donacion = d.id_donacion "
         "JOIN bancos_alimentos b ON b.id_banco = p.id_banco WHERE d.id_lote = %s", (id_lote,))
     return render_template("lote.html", l=l, movimientos=movimientos, estados=estados, alertas=alertas,
-                           descuentos=descuentos, donaciones=donaciones)
+                           descuentos=descuentos, donaciones=donaciones,
+                           registrado_por=registro["nombre_completo"] if registro else "Sin dato")

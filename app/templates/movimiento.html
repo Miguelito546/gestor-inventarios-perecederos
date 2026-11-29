@@ -1,36 +1,63 @@
 {% extends "base.html" %}
-{% block titulo %}Consumo o merma{% endblock %}
+{% block titulo %}Salida y merma{% endblock %}
 {% block contenido %}
-<h1>Registrar consumo o merma <span class="codigo-rf">RF-007</span></h1>
+<div class="encabezado">
+  <div><h1>Registrar salida o merma <span class="codigo-rf">RF-007</span></h1>
+    <p>La salida descuenta producto usado en cocina; la merma, producto perdido (con motivo). El sistema sugiere el lote que vence primero (FEFO).</p></div>
+</div>
+<nav class="pestanas" aria-label="Tipo de movimiento">
+  {% if puede('movimiento.consumo') %}<a href="{{ url_for('inventario.registrar_movimiento', tipo='Consumo', id_insumo=id_insumo or None) }}" class="{{ 'activa' if tipo == 'Consumo' }}" {% if tipo == 'Consumo' %}aria-current="page"{% endif %}>Salida (consumo)</a>{% endif %}
+  {% if puede('movimiento.merma') %}<a href="{{ url_for('inventario.registrar_movimiento', tipo='Merma', id_insumo=id_insumo or None) }}" class="{{ 'activa' if tipo == 'Merma' }}" {% if tipo == 'Merma' %}aria-current="page"{% endif %}>Merma</a>{% endif %}
+</nav>
+<div class="rejilla ancha-izq">
+<div>
 <form method="get" class="tarjeta filtros">
-  <label>Tipo de movimiento <select name="tipo" onchange="this.form.submit()">
-    <option {% if tipo == 'Consumo' %}selected{% endif %}>Consumo</option><option {% if tipo == 'Merma' %}selected{% endif %}>Merma</option></select></label>
-  <label>Insumo <select name="id_insumo" onchange="this.form.submit()"><option value="">Selecciona…</option>
+  <input type="hidden" name="tipo" value="{{ tipo }}">
+  <label>¿Qué insumo? <select name="id_insumo" onchange="this.form.submit()"><option value="">Selecciona…</option>
     {% for i in insumos %}<option value="{{ i.id_insumo }}" {% if id_insumo == i.id_insumo|string %}selected{% endif %}>{{ i.nombre }}</option>{% endfor %}</select></label>
   <noscript><button class="btn">Ver lotes</button></noscript>
 </form>
 {% if id_insumo %}
 <form method="post" class="tarjeta formulario">
   <input type="hidden" name="tipo" value="{{ tipo }}"><input type="hidden" name="id_insumo" value="{{ id_insumo }}">
-  {% if sugerido %}<div class="aviso info">FEFO: se sugiere el lote <b>{{ sugerido.codigo_lote }}</b>, que caduca primero ({{ sugerido.fecha_caducidad|fecha }}).</div>
-  {% elif tipo == 'Consumo' %}<div class="aviso error">No hay lotes utilizables: los disponibles están vencidos o retenidos (RD-004). Solo puedes registrar merma.</div>{% endif %}
+  {% if sugerido %}<div class="aviso info"><div>FEFO: se sugiere el lote <b>{{ sugerido.codigo_lote }}</b>, que caduca primero ({{ sugerido.fecha_caducidad|fecha }}).</div></div>
+  {% elif tipo == 'Consumo' %}<div class="aviso error"><div>No hay lotes utilizables: los disponibles están vencidos o retenidos (RD-004). Solo puedes registrar merma.</div></div>{% endif %}
   <table class="tabla">
     <tr><th></th><th>Lote</th><th>Existencia</th><th>Caducidad</th><th>Estado</th><th>Equipo</th></tr>
     {% for l in lotes %}
     {% set bloqueado = tipo == 'Consumo' and l.estado_lote in ('Vencido', 'Retenido') %}
     <tr class="{{ 'bloqueado' if bloqueado }}">
-      <td><input type="radio" name="id_lote" value="{{ l.id_lote }}" {% if sugerido and l.id_lote == sugerido.id_lote %}checked{% endif %} {% if bloqueado %}disabled{% endif %} required></td>
+      <td><input type="radio" name="id_lote" value="{{ l.id_lote }}" aria-label="Lote {{ l.codigo_lote }}" {% if sugerido and l.id_lote == sugerido.id_lote %}checked{% endif %} {% if bloqueado %}disabled{% endif %} required></td>
       <td>{{ l.codigo_lote }}{% if sugerido and l.id_lote == sugerido.id_lote %} <span class="etiqueta azul">Sugerido</span>{% endif %}</td>
       <td>{{ l.cantidad_actual|num }} {{ l.unidad_medida }}</td><td>{{ l.fecha_caducidad|fecha }}</td>
       <td><span class="etiqueta {{ l.estado_lote|clase_estado }}">{{ l.estado_lote }}</span></td><td>{{ l.nombre_equipo }}</td>
     </tr>
     {% endfor %}
   </table>
-  <div class="dos">
-    <label>Cantidad <input name="cantidad" type="number" step="0.01" min="0.01" required></label>
-    {% if tipo == 'Merma' %}<label>Motivo de la merma <input name="motivo" required placeholder="Ej.: producto vencido, empaque dañado"></label>{% endif %}
+  <label>Cantidad <input name="cantidad" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+  {% if tipo == 'Merma' %}
+  <div class="campo">
+    <label for="motivo">Motivo de la merma (obligatorio)</label>
+    <div class="chips" role="group" aria-label="Motivos frecuentes">
+      {% for m in motivos %}<button type="button" class="chip" onclick="document.getElementById('motivo').value = this.textContent; document.getElementById('motivo').focus();">{{ m }}</button>{% endfor %}
+    </div>
+    <input id="motivo" name="motivo" required placeholder="Ej.: producto vencido, empaque dañado">
   </div>
-  <button class="btn" name="confirmar" value="1">Registrar {{ tipo|lower }}</button>
+  {% endif %}
+  {% include "_responsable.html" %}
+  <button class="btn {{ 'naranja' if tipo == 'Merma' }}" name="confirmar" value="1">Registrar {{ 'salida' if tipo == 'Consumo' else 'merma' }}</button>
 </form>
 {% endif %}
+</div>
+<section class="tarjeta" aria-labelledby="t-ultimos">
+  <div class="titulo-seccion"><h2 id="t-ultimos">Últimas {{ 'salidas' if tipo == 'Consumo' else 'mermas' }}</h2><a href="{{ url_for('movimientos.kardex', tipo=tipo, alcance='todos' if todos else None) }}">Ver todas</a></div>
+  <p class="tenue">{{ 'De toda la sucursal, con quién las registró.' if todos else 'Las que tú registraste.' }}</p>
+  {% for m in ultimos %}
+  <div class="mov-hoy">
+    <span class="avatar chico" aria-hidden="true">{{ iniciales(m.responsable) }}</span>
+    <span><b>{{ m.cantidad|num }} {{ m.unidad_medida }} · {{ m.insumo }}</b><small>{{ m.codigo_lote }}{% if m.motivo_merma %} · {{ m.motivo_merma }}{% endif %}</small><small>{{ m.responsable or 'Sin dato' }} · {{ m.fecha_movimiento|fecha }}</small></span>
+  </div>
+  {% else %}{{ vacio("Todavía no hay registros.") }}{% endfor %}
+</section>
+</div>
 {% endblock %}

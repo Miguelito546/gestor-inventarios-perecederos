@@ -21,7 +21,7 @@
   {% else %}{{ vacio("Aún no se ha atendido.") }}{% endfor %}
 </section>
 </div>
-{% if acciones and u.rol in ('Supervisor', 'Administrador') %}
+{% if acciones and puede('alertas.gestionar') %}
 <section class="tarjeta">
   <h2>Gestionar alerta <span class="codigo-rf">RF-012</span></h2>
   <form method="post" class="formulario">

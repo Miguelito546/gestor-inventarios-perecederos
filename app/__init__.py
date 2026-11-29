@@ -1,6 +1,7 @@
-"""Gestor Inteligente de Inventarios y Trazabilidad de Productos Perecederos — prototipo v1."""
+"""Gestor Inteligente de Inventarios y Trazabilidad de Productos Perecederos — prototipo v2."""
 import hashlib
 import logging
+import secrets
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -9,6 +10,8 @@ from flask import Flask, flash, g, redirect, render_template, request, session, 
 from markupsafe import Markup, escape
 
 import configuracion as cfg
+from . import permisos
+from .iconos import ICONOS
 from .bd import bd, cerrar_bd
 from .seguridad import sucursal_actual
 
@@ -17,9 +20,22 @@ SEVERIDAD_CLASE = {"Critica": "rojo", "Alta": "naranja", "Media": "amarillo"}
 NOMBRES = {
     "Cadena_de_frio": "Cadena de frío", "Sin_senal": "Sin señal", "En_atencion": "En atención",
     "Critica": "Crítica", "Ajuste_Descuento": "Descuento", "Donacion": "Donación",
-    "refrigeracion": "Refrigeración", "congelacion": "Congelación",
+    "refrigeracion": "Refrigeración", "congelacion": "Congelación", "Cancelacion": "Cancelación",
     "alerta_temperatura": "Alerta de temperatura", "fuera_de_servicio": "Fuera de servicio", "normal": "Normal",
 }
+
+
+def iniciales(nombre):
+    partes = [p for p in (nombre or "").split() if p]
+    return ((partes[0][0] + (partes[1][0] if len(partes) > 1 else "")) if partes else "?").upper()
+
+
+def limpiar_sesion():
+    """Cierra la sesión pero recuerda si es la ventana del .exe (para la bitácora)."""
+    origen = session.get("origen")
+    session.clear()
+    if origen:
+        session["origen"] = origen
 
 
 def crear_app():
@@ -31,6 +47,8 @@ def crear_app():
         SECRET_KEY=cfg.CLAVE_SECRETA,
         PERMANENT_SESSION_LIFETIME=timedelta(minutes=cfg.MINUTOS_INACTIVIDAD),
         JSON_AS_ASCII=False,
+        # Clave interna de «Validar permisos»: cambia en cada arranque y nunca sale del programa.
+        TOKEN_PRUEBA=secrets.token_hex(16),
     )
     app.teardown_appcontext(cerrar_bd)
 
@@ -64,6 +82,14 @@ def crear_app():
             return "—"
         return v.strftime("%d/%m/%Y %H:%M" if hora and isinstance(v, datetime) else "%d/%m/%Y")
 
+    @app.template_filter("fecha_iso")
+    def fecha_iso(texto):
+        """'2026-11-28' → '28/11/2026' (RNF-012)."""
+        try:
+            return datetime.fromisoformat(texto).strftime("%d/%m/%Y")
+        except (TypeError, ValueError):
+            return texto or "—"
+
     @app.template_filter("num")
     def num(v, dec=2):
         if v is None:
@@ -88,15 +114,19 @@ def crear_app():
     @app.before_request
     def cargar_usuario():
         g.usuario = None
+        g.prueba_permisos = request.headers.get("X-Prueba-Permisos") == app.config["TOKEN_PRUEBA"]
+        g.prueba_clave = request.headers.get("X-Prueba-Clave") if g.prueba_permisos else None
         if request.endpoint in ("static",):
             return
+        if request.args.get("origen") == "escritorio":  # la ventana del .exe se identifica al abrir
+            session["origen"] = "escritorio"
         id_usuario = session.get("id_usuario")
         if not id_usuario:
             return
         ultimo = session.get("ultima_actividad")
         ahora = datetime.now().timestamp()
         if ultimo and ahora - ultimo > cfg.MINUTOS_INACTIVIDAD * 60:
-            session.clear()
+            limpiar_sesion()
             flash(f"Tu sesión se cerró tras {cfg.MINUTOS_INACTIVIDAD} min sin actividad.", "info")
             return redirect(url_for("auth.login"))
         u = bd().q1(
@@ -105,7 +135,7 @@ def crear_app():
             (id_usuario,),
         )
         if not u or not u["activo"]:
-            session.clear()
+            limpiar_sesion()
             return redirect(url_for("auth.login"))
         g.usuario = u
         # Las actualizaciones automáticas de pantalla (/api/...) no cuentan como actividad.
@@ -123,9 +153,14 @@ def crear_app():
                 "SELECT COUNT(*) AS n FROM alertas WHERE estado_alerta <> 'Cerrada' AND id_sucursal = %s",
                 (datos["id_sucursal_actual"],),
             )["n"]
+            datos["avatar"] = iniciales(u["nombre_completo"])
             if u["rol"] == "Administrador":
                 datos["sucursales_menu"] = bd().q("SELECT id_sucursal, nombre FROM sucursales ORDER BY id_sucursal")
         return datos
+
+    app.add_template_global(permisos.puede, "puede")
+    app.add_template_global(iniciales, "iniciales")
+    app.add_template_global(ICONOS, "iconos")
 
     # --- Estado vacío reutilizable (RF de consulta sin resultados) ---
     @app.template_global()
@@ -156,14 +191,19 @@ def crear_app():
                                mensaje="No se pudo completar la operación. Revisa la conexión con la base de datos "
                                        "y vuelve a intentarlo."), 500
 
+    app.register_error_handler(permisos.PermisoDenegado, permisos.respuesta_denegado)
+    app.register_error_handler(permisos.PruebaSuperada, lambda _e: ("", 204))
+
     @app.errorhandler(403)
     def prohibido(_e):
+        if g.get("prueba_permisos"):
+            return "", 403
         flash("No tienes acceso a datos de otra sucursal (RNF-004).", "error")
         return redirect(url_for("panel.inicio"))
 
-    from .modulos import (auth, panel, inventario, monitoreo, alertas, trazabilidad,
+    from .modulos import (auth, panel, inventario, movimientos, monitoreo, alertas, trazabilidad,
                           aprovechamiento, reportes, administracion)
-    for modulo in (auth, panel, inventario, monitoreo, alertas, trazabilidad,
+    for modulo in (auth, panel, inventario, movimientos, monitoreo, alertas, trazabilidad,
                    aprovechamiento, reportes, administracion):
         app.register_blueprint(modulo.bp)
     return app

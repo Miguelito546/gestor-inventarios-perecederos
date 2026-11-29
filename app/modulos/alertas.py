@@ -6,7 +6,8 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from ..bd import auditar, bd
 from ..motor import candado, ciclo, config_sucursal, estado_por_caducidad
-from ..seguridad import requiere_sesion, sucursal_actual, usuario, verificar_sucursal
+from ..permisos import exigir, requiere_permiso
+from ..seguridad import sucursal_actual, usuario, verificar_sucursal
 
 bp = Blueprint("alertas", __name__)
 
@@ -19,7 +20,7 @@ PERMITIDO = {
 
 
 @bp.route("/alertas")
-@requiere_sesion
+@requiere_permiso("inventario.ver")
 def lista():
     ver = request.args.get("ver", "activas")
     sql = ("SELECT a.*, l.codigo_lote, e.nombre_equipo FROM alertas a LEFT JOIN lotes l ON l.id_lote = a.id_lote "
@@ -43,8 +44,10 @@ def lotes_afectados(base, alerta):
 
 
 @bp.route("/alertas/<int:id_alerta>", methods=["GET", "POST"])
-@requiere_sesion
+@requiere_permiso("inventario.ver")
 def detalle(id_alerta):
+    if request.method == "POST":
+        exigir("alertas.gestionar")  # RF-012: reconocer, atender y cerrar (configurable por rol)
     base = bd()
     alerta = base.q1(
         "SELECT a.*, l.codigo_lote, e.nombre_equipo, s.nombre AS sucursal FROM alertas a "
@@ -56,9 +59,6 @@ def detalle(id_alerta):
     lotes = lotes_afectados(base, alerta)
 
     if request.method == "POST":
-        if usuario()["rol"] != "Supervisor" and usuario()["rol"] != "Administrador":
-            flash("Solo un supervisor puede cambiar el estado de una alerta (RF-012).", "error")
-            return redirect(url_for("alertas.detalle", id_alerta=id_alerta))
         accion = request.form.get("accion")
         comentario = request.form.get("comentario", "").strip()
         if accion not in SIGUIENTE or alerta["estado_alerta"] not in PERMITIDO[accion]:

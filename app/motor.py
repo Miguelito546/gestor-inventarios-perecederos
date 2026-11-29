@@ -121,6 +121,7 @@ def calcular_riesgo(base):
         for f in base.q(
             "SELECT l.id_sucursal, l.id_insumo, SUM(m.cantidad) AS total FROM movimientos_inventario m "
             "JOIN lotes l ON l.id_lote = m.id_lote WHERE m.tipo_movimiento = 'Consumo' "
+            "AND NOT EXISTS (SELECT 1 FROM movimientos_inventario c WHERE c.id_movimiento_origen = m.id_movimiento) "
             "AND m.fecha_movimiento >= NOW() - INTERVAL 7 DAY GROUP BY l.id_sucursal, l.id_insumo"
         )
     }

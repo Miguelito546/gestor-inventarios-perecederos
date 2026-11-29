@@ -4,8 +4,11 @@ import logging
 
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
+from .. import permisos
 from ..bd import bd
-from ..seguridad import es_admin, requiere_sesion, sucursal_actual
+from ..permisos import puede
+from ..seguridad import es_admin, requiere_sesion, sucursal_actual, usuario
+from .movimientos import DELTA
 
 bp = Blueprint("panel", __name__)
 log = logging.getLogger("cambios")
@@ -73,8 +76,17 @@ def inicio():
             "(SELECT COUNT(*) FROM alertas a WHERE a.id_sucursal = s.id_sucursal AND a.estado_alerta <> 'Cerrada') AS alertas, "
             "(SELECT COUNT(*) FROM equipos_almacenamiento e WHERE e.id_sucursal = s.id_sucursal) AS equipos "
             "FROM sucursales s ORDER BY s.id_sucursal")
+    hoy = base.q(
+        "SELECT m.tipo_movimiento, m.cantidad, m.motivo_merma, m.sugerido_por_fefo, m.fecha_movimiento, l.codigo_lote, "
+        "i.nombre AS insumo, i.unidad_medida, " + DELTA + " AS delta FROM movimientos_inventario m "
+        "JOIN lotes l ON l.id_lote = m.id_lote JOIN insumos i ON i.id_insumo = l.id_insumo "
+        "WHERE m.id_usuario = %s AND DATE(m.fecha_movimiento) = CURDATE() "
+        "ORDER BY m.fecha_movimiento DESC, m.id_movimiento DESC LIMIT 6", (usuario()["id_usuario"],))
+    # «Lo que puedes hacer»: la misma lista que decide el Administrador en Permisos por rol.
+    puedes = [{"texto": texto, "ayuda": ayuda, "ok": puede(clave)} for clave, _g, texto, ayuda, _d in permisos.CATALOGO]
     return render_template("panel.html", estados=estados, alertas=alertas, equipos=equipos,
-                           proximos=proximos, pendientes_desc=pendientes_desc, resumen=resumen)
+                           proximos=proximos, pendientes_desc=pendientes_desc, resumen=resumen,
+                           movimientos_hoy=hoy, puedes=puedes, hora=base.ahora().hour)
 
 
 @bp.route("/elegir-sucursal", methods=["POST"])
