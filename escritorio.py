@@ -218,7 +218,8 @@ def modo_ventana(webview):
 
     def al_iniciar():
         try:
-            ventana.load_url(arrancar_aplicacion())
+            # «?origen=escritorio»: la bitácora anota que se usó la ventana del .exe
+            ventana.load_url(arrancar_aplicacion() + "/?origen=escritorio")
         except Exception as e:  # sin conexión, contraseña incorrecta, etc.
             log.exception("No se pudo iniciar")
             ventana.load_html(pantalla_error(str(e)))

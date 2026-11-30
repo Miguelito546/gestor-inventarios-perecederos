@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Términos y aviso de privacidad{% endblock %}
+{% block clase_publica %}documento{% endblock %}
+{% block contenido %}
+<div class="aceptar">
+  <header class="aceptar-cabecera">
+    <img src="{{ url_for('static', filename='img/icono-180.png') }}" alt="" width="64" height="64">
+    <div>
+      <h1>Antes de continuar</h1>
+      <p class="tenue">Hola, {{ u.nombre_completo }}. Para usar la aplicación lee y acepta los términos y el aviso de privacidad. Solo se pide la primera vez, y otra vez si cambian.</p>
+    </div>
+    {% include "_boton_tema.html" %}
+  </header>
+
+  <div class="aceptar-resumen">
+    <section class="tarjeta">
+      <h2>Términos de uso</h2>
+      {% include "_resumen_terminos.html" %}
+      <a href="{{ url_for('legal.terminos') }}">Leer los términos y condiciones completos (versión {{ version_terminos.version }})</a>
+    </section>
+    <section class="tarjeta">
+      <h2>Aviso de privacidad</h2>
+      {% include "_resumen_privacidad.html" %}
+      <a href="{{ url_for('legal.privacidad') }}">Leer el aviso de privacidad completo (versión {{ version_privacidad.version }})</a>
+    </section>
+  </div>
+
+  <form method="post" class="tarjeta aceptar-form">
+    <input type="hidden" name="siguiente" value="{{ siguiente }}">
+    <label class="check"><input type="checkbox" name="acepto" value="1" required> He leído y acepto el aviso de privacidad y los términos y condiciones.</label>
+    <div class="acciones">
+      <button class="btn">Aceptar y continuar</button>
+      <a class="btn claro" href="{{ url_for('auth.logout') }}">No acepto, cerrar sesión</a>
+    </div>
+    <p class="tenue nota">Se guardará que <b>{{ u.username }}</b> aceptó la versión {{ version_terminos.version }} de los términos y {{ version_privacidad.version }} del aviso, con la fecha y la hora. Puedes volver a leerlos cuando quieras en «Ayuda».</p>
+  </form>
+</div>
+{% endblock %}

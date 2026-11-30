@@ -1,0 +1,11 @@
+{# Encabezado común de los documentos legales: volver, descargar el PDF original y (sin menú) cambiar el tema #}
+{% set volver = url_for('legal.aceptar') if u and not legal_aceptado else url_for('legal.ayuda') if u else url_for('auth.login') %}
+<div class="doc-barra">
+  <a class="volver" href="{{ volver }}">← {{ 'Volver a aceptar' if u and not legal_aceptado else 'Volver a Ayuda' if u else 'Volver a iniciar sesión' }}</a>
+  <div class="acciones">
+    <form method="get" action="{{ url_for('legal.documento', nombre=doc) }}">
+      <button class="btn claro chico" name="formato" value="pdf">Descargar PDF</button>
+    </form>
+    {% if not u or sin_menu %}{% include "_boton_tema.html" %}{% endif %}
+  </div>
+</div>

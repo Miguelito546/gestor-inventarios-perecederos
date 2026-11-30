@@ -4,20 +4,27 @@ RF-017 Gestionar usuarios y roles
 RF-018 Gestionar sucursales y umbrales
 RNF-011 Consulta de la bitácora
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+import time
+from datetime import timedelta
+
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import generate_password_hash
 
+from .. import permisos
 from ..bd import auditar, bd, reiniciar_base
 from ..motor import candado
-from ..seguridad import ROLES, requiere_rol, usuario
+from ..permisos import requiere_permiso
+from ..seguridad import ROLES, usuario
 from .inventario import a_decimal
+from .legal import PRIVACIDAD, TERMINOS
+from .reportes import respuesta_csv
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 # ---------------------------------------------------------------- RF-017
 @bp.route("/usuarios", methods=["GET", "POST"])
-@requiere_rol("Administrador")
+@requiere_permiso("admin.usuarios")
 def usuarios():
     base = bd()
     sucursales = base.q("SELECT * FROM sucursales ORDER BY id_sucursal")
@@ -67,14 +74,17 @@ def usuarios():
             auditar(base, yo, "usuarios", "INSERT", f"Usuario {nuevo} {d['username']} ({d['rol']})")
             flash(f"Usuario {d['username']} creado.", "ok")
         return redirect(url_for("admin.usuarios"))
-    lista = base.q("SELECT u.*, s.nombre AS sucursal FROM usuarios u LEFT JOIN sucursales s ON s.id_sucursal = u.id_sucursal "
-                   "ORDER BY u.activo DESC, u.rol, u.nombre_completo")
+    lista = base.q("SELECT u.*, s.nombre AS sucursal, a.fecha_aceptacion FROM usuarios u "
+                   "LEFT JOIN sucursales s ON s.id_sucursal = u.id_sucursal "
+                   "LEFT JOIN aceptaciones_legales a ON a.id_usuario = u.id_usuario "
+                   "AND a.version_terminos = %s AND a.version_privacidad = %s "
+                   "ORDER BY u.activo DESC, u.rol, u.nombre_completo", (TERMINOS["version"], PRIVACIDAD["version"]))
     return render_template("usuarios.html", usuarios=lista, sucursales=sucursales, roles=ROLES, editar=editar)
 
 
 # ---------------------------------------------------------------- RF-018
 @bp.route("/sucursales", methods=["GET", "POST"])
-@requiere_rol("Administrador")
+@requiere_permiso("admin.usuarios")
 def sucursales():
     base = bd()
     yo = usuario()["id_usuario"]
@@ -171,17 +181,213 @@ def guardar_umbrales(base, yo):
     flash("Parámetros guardados; se aplican en las siguientes evaluaciones de alertas.", "ok")
 
 
-# ---------------------------------------------------------------- RNF-011 y demostración
+# ---------------------------------------------------------------- RNF-011 Bitácora
+EVENTOS = {
+    "sesion": ("Inicio y cierre de sesión", "b.operacion IN ('LOGIN', 'LOGOUT')"),
+    "fallos": ("Intentos fallidos y bloqueos", "b.operacion IN ('LOGIN_FALLIDO', 'BLOQUEO')"),
+    "denegado": ("Accesos denegados", "b.operacion = 'DENEGADO'"),
+    "inventario": ("Entradas, salidas y ajustes", "b.tabla_afectada IN ('lotes', 'movimientos_inventario')"),
+    "permisos": ("Cambios de permisos", "b.tabla_afectada = 'permisos_rol'"),
+    "legal": ("Términos y aviso aceptados", "b.tabla_afectada = 'aceptaciones_legales'"),
+    "otros": ("Otros cambios", "b.operacion IN ('INSERT', 'UPDATE', 'DELETE') "
+                              "AND b.tabla_afectada NOT IN ('lotes', 'movimientos_inventario', 'permisos_rol', "
+                              "'aceptaciones_legales')"),
+}
+TABLAS = {
+    "lotes": "Lote", "movimientos_inventario": "Movimiento", "usuarios": "Usuario", "sucursales": "Sucursal",
+    "alertas": "Alerta", "insumos": "Insumo", "proveedores": "Proveedor", "bancos_alimentos": "Banco de alimentos",
+    "sugerencias_descuento": "Descuento", "propuestas_donacion": "Donación", "equipos_almacenamiento": "Equipo",
+    "configuracion_sucursal": "Umbrales", "permisos_rol": "Permisos", "aceptaciones_legales": "Términos aceptados",
+    "todas": "Datos de prueba",
+}
+
+
+def evento(b):
+    """Nombre corto y color del evento, como lo leería una persona."""
+    op, tabla, detalle = b["operacion"], b["tabla_afectada"], b["detalles"] or ""
+    fijos = {"LOGIN": ("Inicio de sesión", "azul"), "LOGOUT": ("Cierre de sesión", "gris"),
+             "LOGIN_FALLIDO": ("Intento fallido", "rojo"), "BLOQUEO": ("Cuenta bloqueada", "rojo"),
+             "DENEGADO": ("Acceso denegado", "rojo")}
+    if op in fijos:
+        return fijos[op]
+    if tabla == "permisos_rol":
+        return "Permiso cambiado", "verde"
+    if tabla == "aceptaciones_legales":
+        return "Aceptó términos", "verde"
+    if tabla == "movimientos_inventario":
+        for inicio, texto, clase in (("Consumo", "Consumo", "azul"), ("Merma", "Merma", "naranja"),
+                                     ("Ajuste", "Ajuste", "morado"), ("Cancelación", "Cancelación", "gris")):
+            if detalle.startswith(inicio):
+                return texto, clase
+    if tabla == "lotes" and op == "INSERT":
+        return "Entrada", "verde"
+    accion = {"INSERT": "Alta", "UPDATE": "Cambio", "DELETE": "Baja"}.get(op, op)
+    return f"{accion}: {TABLAS.get(tabla, tabla)}", "gris"
+
+
 @bp.route("/bitacora")
-@requiere_rol("Administrador")
+@requiere_permiso("admin.bitacora")
 def bitacora():
-    registros = bd().q("SELECT b.*, u.nombre_completo FROM bitacora_auditoria b LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario "
-                       "ORDER BY b.id_bitacora DESC LIMIT 300")
-    return render_template("bitacora.html", registros=registros)
+    base = bd()
+    hoy = base.ahora().date()
+    f = {k: request.args.get(k, "") for k in ("persona", "evento", "desde", "hasta", "texto")}
+    if not request.args:
+        f["desde"] = (hoy - timedelta(days=7)).isoformat()
+    sql = ("SELECT b.*, u.nombre_completo, u.rol, u.username FROM bitacora_auditoria b "
+           "LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario WHERE 1 = 1")
+    args = []
+    if f["persona"]:
+        sql += " AND b.id_usuario = %s"
+        args.append(f["persona"])
+    if f["evento"] in EVENTOS:
+        sql += " AND " + EVENTOS[f["evento"]][1]
+    if f["desde"]:
+        sql += " AND DATE(b.fecha_registro) >= %s"
+        args.append(f["desde"])
+    if f["hasta"]:
+        sql += " AND DATE(b.fecha_registro) <= %s"
+        args.append(f["hasta"])
+    if f["texto"]:
+        sql += " AND b.detalles LIKE %s"
+        args.append(f"%{f['texto']}%")
+    registros = base.q(sql + " ORDER BY b.id_bitacora DESC LIMIT 500", args)
+    for b in registros:
+        b["evento"], b["clase"] = evento(b)
+    if request.args.get("formato") == "csv":
+        return respuesta_csv("bitacora.csv", ["Fecha", "Persona", "Rol", "Evento", "Detalle", "Desde"],
+                             [[b["fecha_registro"].strftime("%d/%m/%Y %H:%M:%S"), b["nombre_completo"] or "Sistema",
+                               b["rol"] or "", b["evento"], b["detalles"] or "", b["origen"] or ""] for b in registros])
+    personas = base.q("SELECT id_usuario, nombre_completo, rol FROM usuarios ORDER BY nombre_completo")
+    return render_template("bitacora.html", registros=registros, f=f, eventos=EVENTOS, personas=personas)
+
+
+# ---------------------------------------------------------------- Permisos por rol (RF-017, RNF-003)
+@bp.route("/permisos", methods=["GET", "POST"])
+@requiere_permiso("admin.permisos")
+def permisos_rol():
+    base = bd()
+    if request.method == "POST":
+        if request.form.get("accion") == "restaurar":
+            valores = {(rol, c[0]): c[4][rol] for c in permisos.CATALOGO for rol in permisos.ROLES_CONFIGURABLES}
+        else:
+            valores = {(rol, c[0]): f"{rol}|{c[0]}" in request.form
+                       for c in permisos.CATALOGO for rol in permisos.ROLES_CONFIGURABLES}
+        yo = usuario()["id_usuario"]
+        with base.transaccion():
+            cambios = permisos.guardar(base, valores, yo)
+            if cambios:
+                auditar(base, yo, "permisos_rol", "UPDATE", "; ".join(cambios))
+        if cambios:
+            flash(f"Permisos guardados ({len(cambios)} {'cambio' if len(cambios) == 1 else 'cambios'}). "
+                  "Se aplican de inmediato. Puedes comprobarlos en «Validar permisos».", "ok")
+        else:
+            flash("No había cambios que guardar.", "info")
+        return redirect(url_for("admin.permisos_rol"))
+    tabla = permisos.tabla_permisos(base)
+    grupos = {}
+    for clave, grupo, texto, ayuda, defecto in permisos.CATALOGO:
+        grupos.setdefault(grupo, []).append({
+            "clave": clave, "texto": texto, "ayuda": ayuda,
+            "valores": {rol: tabla[(rol, clave)] for rol in permisos.ROLES_CONFIGURABLES},
+            "defecto": defecto})
+    ultimo = base.q1("SELECT b.fecha_registro, u.nombre_completo FROM bitacora_auditoria b "
+                     "LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario WHERE b.tabla_afectada = 'permisos_rol' "
+                     "ORDER BY b.id_bitacora DESC LIMIT 1")
+    return render_template("permisos.html", grupos=grupos, solo_admin=permisos.SOLO_ADMIN,
+                           roles=permisos.ROLES_CONFIGURABLES, ultimo=ultimo)
+
+
+# ---------------------------------------------------------------- Validar permisos (pruebas de seguridad)
+# (texto, método, endpoint, argumentos, datos, permisos que exige; el último es el que se prueba)
+PRUEBAS = [
+    ("Consultar inventario", "GET", "inventario.consultar", {}, None, ["inventario.ver"]),
+    ("Registrar entrada de producto (lote)", "POST", "inventario.registrar_lote", {}, {}, ["lote.registrar"]),
+    ("Registrar salida (consumo)", "POST", "inventario.registrar_movimiento", {}, {"tipo": "Consumo"},
+     ["inventario.ver", "movimiento.consumo"]),
+    ("Registrar merma con motivo", "POST", "inventario.registrar_movimiento", {}, {"tipo": "Merma"},
+     ["inventario.ver", "movimiento.merma"]),
+    ("Ver movimientos de otras personas", "GET", "movimientos.kardex", {"alcance": "todos"}, None,
+     ["inventario.ver", "movimientos.ver_todos"]),
+    ("Ajuste por conteo físico", "POST", "movimientos.ajuste", {}, {}, ["movimiento.ajuste"]),
+    ("Cancelar un movimiento", "POST", "movimientos.cancelar", {"id_movimiento": 0}, {}, ["movimiento.cancelar"]),
+    ("Atender o cerrar una alerta", "POST", "alertas.detalle", {"id_alerta": 0}, {}, ["inventario.ver", "alertas.gestionar"]),
+    ("Autorizar un descuento", "GET", "aprovechamiento.descuentos", {}, None, ["aprovechamiento.autorizar"]),
+    ("Proponer una donación", "GET", "aprovechamiento.donaciones", {}, None, ["aprovechamiento.autorizar"]),
+    ("Consultar trazabilidad", "GET", "trazabilidad.buscar", {}, None, ["trazabilidad.ver"]),
+    ("Generar reportes", "GET", "reportes.generar_reporte", {}, None, ["reportes.generar"]),
+    ("Editar catálogos", "GET", "inventario.catalogos", {}, None, ["catalogos.editar"]),
+    ("Usar el simulador IoT", "GET", "monitoreo.control_simulador", {}, None, ["simulador.usar"]),
+    ("Crear o editar usuarios", "GET", "admin.usuarios", {}, None, ["admin.usuarios"]),
+    ("Cambiar permisos por rol", "POST", "admin.permisos_rol", {}, {}, ["admin.permisos"]),
+    ("Ver la bitácora completa", "GET", "admin.bitacora", {}, None, ["admin.bitacora"]),
+]
+
+
+def ejecutar_pruebas(base):
+    """Intenta cada acción con una cuenta real de cada rol y compara con lo configurado.
+
+    Las peticiones llevan una clave interna que hace que el sistema se detenga justo en la
+    revisión del permiso: no se ejecuta ni se guarda nada (y la base rechaza escrituras).
+    """
+    cuentas = {}
+    for rol in permisos.ROLES_CONFIGURABLES:
+        cuentas[rol] = base.q1("SELECT id_usuario, nombre_completo, username FROM usuarios WHERE rol = %s AND activo = 1 "
+                               "ORDER BY id_usuario LIMIT 1", (rol,))
+    yo = usuario()
+    cuentas["Administrador"] = {"id_usuario": yo["id_usuario"], "nombre_completo": yo["nombre_completo"],
+                                "username": yo["username"]}
+    app = current_app._get_current_object()
+    cabeceras = {"X-Prueba-Permisos": app.config["TOKEN_PRUEBA"]}
+    filas = []
+    with app.app_context():  # contexto aparte: no mezcla la sesión del administrador con las pruebas
+        clientes = {}
+        for rol, cuenta in cuentas.items():
+            if not cuenta:
+                continue
+            cliente = app.test_client()
+            with cliente.session_transaction() as s:
+                s["id_usuario"] = cuenta["id_usuario"]
+                s["ultima_actividad"] = time.time()
+            clientes[rol] = cliente
+        for texto, metodo, endpoint, argumentos, datos, claves in PRUEBAS:
+            ruta = url_for(endpoint, **argumentos)
+            fila = {"texto": texto, "ruta": ruta, "metodo": metodo, "roles": {}, "coinciden": 0, "total": 0}
+            for rol in ("Empleado", "Supervisor", "Administrador"):
+                if rol not in clientes:
+                    fila["roles"][rol] = {"resultado": "Sin cuenta", "esperado": None, "ok": None}
+                    continue
+                esperado = all(permisos.puede(c, rol) for c in claves)
+                r = clientes[rol].open(ruta, method=metodo, data=datos,
+                                       headers=dict(cabeceras, **{"X-Prueba-Clave": claves[-1]}))
+                obtenido = {204: True, 403: False}.get(r.status_code)
+                ok = obtenido is not None and obtenido == esperado
+                fila["roles"][rol] = {
+                    "resultado": "Permitido" if obtenido else "Bloqueado" if obtenido is False else f"Error {r.status_code}",
+                    "esperado": "Permitido" if esperado else "Bloqueado", "ok": ok}
+                fila["total"] += 1
+                fila["coinciden"] += int(ok)
+            filas.append(fila)
+    return filas, cuentas
+
+
+@bp.route("/validar", methods=["GET", "POST"])
+@requiere_permiso("admin.permisos")
+def validar():
+    base = bd()
+    filas = cuentas = None
+    if request.method == "POST":
+        filas, cuentas = ejecutar_pruebas(base)
+        total = sum(f["total"] for f in filas)
+        bien = sum(f["coinciden"] for f in filas)
+        if bien == total:
+            flash(f"{bien} de {total} resultados coinciden con los permisos configurados.", "ok")
+        else:
+            flash(f"{total - bien} de {total} resultados NO coinciden con lo configurado. Revisa las filas en rojo.", "error")
+    return render_template("validar.html", filas=filas, cuentas=cuentas, hora=base.ahora())
 
 
 @bp.route("/reiniciar-demo", methods=["POST"])
-@requiere_rol("Administrador")
+@requiere_permiso("admin.usuarios")
 def reiniciar_demo():
     if request.form.get("confirmacion") != "REINICIAR":
         flash("Escribe REINICIAR para confirmar.", "error")

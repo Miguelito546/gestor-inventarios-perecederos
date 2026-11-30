@@ -1,12 +1,30 @@
 {% extends "base.html" %}
 {% block titulo %}Bitácora{% endblock %}
 {% block contenido %}
-<h1>Bitácora de auditoría <span class="codigo-rf">RNF-011</span></h1>
+<div class="encabezado">
+  <div><h1>Bitácora: quién hizo qué <span class="codigo-rf">RNF-011</span></h1>
+    <p>Cada registro guarda a la persona que tenía la sesión iniciada, la hora y desde dónde lo hizo. Nadie puede editarla ni borrarla.</p></div>
+</div>
+<form method="get" class="tarjeta filtros">
+  <label>Persona <select name="persona"><option value="">Todas</option>
+    {% for p in personas %}<option value="{{ p.id_usuario }}" {% if f.persona == p.id_usuario|string %}selected{% endif %}>{{ p.nombre_completo }} ({{ p.rol }})</option>{% endfor %}</select></label>
+  <label>Tipo de evento <select name="evento"><option value="">Todos</option>
+    {% for clave, (texto, _sql) in eventos.items() %}<option value="{{ clave }}" {% if f.evento == clave %}selected{% endif %}>{{ texto }}</option>{% endfor %}</select></label>
+  <label>Desde <input type="date" name="desde" value="{{ f.desde }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ f.hasta }}"></label>
+  <label>Buscar en el detalle <input name="texto" value="{{ f.texto }}" placeholder="Ej.: LOT-POLLO"></label>
+  <button class="btn">Filtrar</button>
+  <button class="btn claro" name="formato" value="csv">Descargar CSV</button>
+</form>
 <div class="tabla-scroll"><table class="tabla">
-  <tr><th>Fecha</th><th>Usuario</th><th>Tabla</th><th>Operación</th><th>Detalle</th></tr>
+  <tr><th>Fecha y hora</th><th>Persona</th><th>Evento</th><th>Detalle</th><th>Desde</th></tr>
   {% for b in registros %}
-  <tr><td>{{ b.fecha_registro|fecha }}</td><td>{{ b.nombre_completo or 'Sistema' }}</td><td>{{ b.tabla_afectada }}</td><td>{{ b.operacion }}</td><td>{{ b.detalles }}</td></tr>
-  {% endfor %}
+  <tr><td>{{ b.fecha_registro.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+    <td><span class="persona"><span class="avatar chico" aria-hidden="true">{{ iniciales(b.nombre_completo) if b.nombre_completo else '·' }}</span><span>{{ b.nombre_completo or 'Sistema / desconocido' }}{% if b.rol %}<small>{{ b.rol }}</small>{% endif %}</span></span></td>
+    <td><span class="etiqueta {{ b.clase }}">{{ b.evento }}</span></td>
+    <td>{{ b.detalles }}</td>
+    <td>{{ 'Escritorio (.exe)' if b.origen == 'Escritorio' else b.origen or '—' }}</td></tr>
+  {% else %}<tr class="fila-vacia"><td colspan="5">{{ vacio("No hay registros con esos filtros.") }}</td></tr>{% endfor %}
 </table></div>
 <section class="tarjeta peligro">
   <h2>Reiniciar datos de demostración</h2>

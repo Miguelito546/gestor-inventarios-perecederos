@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block titulo %}Movimientos{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div><h1>Movimientos de inventario</h1>
+    <p>Todo lo que entra y sale, con la persona que lo hizo. Nada se borra: un error se corrige con una cancelación.</p></div>
+</div>
+{% if not todos %}<div class="aviso info"><div>Ves solo los movimientos que <b>tú</b> registraste. Para ver los de otras personas, tu rol necesita el permiso «Ver movimientos de otras personas».</div></div>{% endif %}
+<form method="get" class="tarjeta filtros">
+  <label>Desde <input type="date" name="desde" value="{{ f.desde }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ f.hasta }}"></label>
+  <label>Tipo <select name="tipo"><option value="">Todos</option>
+    {% for t in tipos %}<option value="{{ t }}" {% if f.tipo == t %}selected{% endif %}>{{ t|nombre }}</option>{% endfor %}</select></label>
+  <label>Insumo <select name="insumo"><option value="">Todos</option>
+    {% for i in insumos %}<option value="{{ i.id_insumo }}" {% if f.insumo == i.id_insumo|string %}selected{% endif %}>{{ i.nombre }}</option>{% endfor %}</select></label>
+  {% if todos %}
+  <label>Persona <select name="persona"><option value="">Todas</option>
+    {% for p in personas %}<option value="{{ p.id_usuario }}" {% if f.persona == p.id_usuario|string %}selected{% endif %}>{{ p.nombre_completo }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <label>Lote <input name="lote" value="{{ f.lote }}" placeholder="Código o parte"></label>
+  {% if f.alcance %}<input type="hidden" name="alcance" value="{{ f.alcance }}">{% endif %}
+  <button class="btn">Filtrar</button>
+  <button class="btn claro" name="formato" value="csv">Descargar CSV</button>
+</form>
+
+<div class="resumen-mov">
+  {% for r in resumen %}
+  <div class="resumen-item tipo-{{ r.tipo|lower }}"><span>{{ r.texto }}</span>
+    <b>{% for v, unidad in r.partes %}{{ '%+g'|format(v|float) }} {{ unidad }}{{ ' · ' if not loop.last }}{% else %}0{% endfor %}</b></div>
+  {% endfor %}
+</div>
+
+{% if puede('movimiento.ajuste') %}
+<details class="tarjeta plegable" id="ajuste" {% if id_lote_ajuste %}open{% endif %}>
+  <summary><span class="acceso-icono morado-suave" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5H5v4M15 5h4v4M9 19H5v-4M15 19h4v-4"/><path d="M9 12h6"/></svg></span>
+    <span><b>Ajuste por conteo físico</b><small>Si al contar hay una diferencia, escribe lo que contaste: el sistema guarda la diferencia como movimiento «Ajuste».</small></span></summary>
+  <form method="post" action="{{ url_for('movimientos.ajuste') }}" class="formulario">
+    <input type="hidden" name="volver" value="{{ request.full_path }}">
+    <div class="ajuste-campos">
+      <label>Lote <select name="id_lote" required data-lote-ajuste><option value="">Selecciona…</option>
+        {% for l in lotes_ajuste %}<option value="{{ l.id_lote }}" data-actual="{{ l.cantidad_actual|num }}" data-unidad="{{ l.unidad_medida }}" {% if id_lote_ajuste == l.id_lote|string %}selected{% endif %}>{{ l.codigo_lote }} · {{ l.insumo }}</option>{% endfor %}</select></label>
+      <div class="dato"><small>El sistema dice</small><b data-sistema>—</b></div>
+      <label>Contaste <input name="contado" type="number" step="0.01" min="0" required inputmode="decimal" data-contado></label>
+      <label>Motivo (obligatorio) <input name="motivo" required placeholder="Ej.: conteo semanal del refrigerador"></label>
+    </div>
+    <p class="diferencia" data-diferencia aria-live="polite"></p>
+    <div class="acciones">{% include "_responsable.html" %}<button class="btn">Guardar ajuste</button></div>
+  </form>
+</details>
+{% endif %}
+
+<section class="tarjeta sin-relleno" aria-labelledby="t-kardex">
+  <h2 id="t-kardex" class="relleno">{{ filas|length }} {{ 'movimiento' if filas|length == 1 else 'movimientos' }} · del {{ f.desde|fecha_iso }} al {{ f.hasta|fecha_iso }}</h2>
+  <div class="tabla-scroll plano"><table class="tabla kardex">
+    <tr><th>Fecha</th><th>Tipo</th><th>Lote</th><th class="num">Cantidad</th><th class="num">Saldo</th><th>Responsable</th><th><span class="solo-lector">Acción</span></th></tr>
+    {% for m in filas %}
+    <tr class="{{ 'cancelado' if m.id_cancelacion }}">
+      <td class="sin-corte">{{ m.fecha_movimiento|fecha }}</td>
+      <td><span class="etiqueta tipo-{{ m.tipo_movimiento|lower }}">{{ m.tipo_movimiento|nombre }}</span></td>
+      <td><a class="sin-corte" href="{{ url_for('trazabilidad.lote', id_lote=m.id_lote) }}">{{ m.codigo_lote }}</a><br><small class="tenue">{{ m.insumo }}</small></td>
+      <td class="num {{ 'texto-rojo' if m.delta < 0 and not m.id_cancelacion }}">{{ '%+g'|format(m.delta|float) if m.delta else '0' }} {{ m.unidad_medida }}</td>
+      <td class="num">{{ m.saldo|num }}</td>
+      <td><span class="persona"><span class="avatar chico" aria-hidden="true">{{ iniciales(m.responsable) }}</span><span>{{ m.responsable or 'Sin dato' }}
+        {% if m.tipo_movimiento == 'Cancelacion' %}<small>Anula {{ m.tipo_origen|nombre|lower }} del {{ m.fecha_origen|fecha }}: {{ m.motivo_merma }}</small>
+        {% elif m.motivo_merma %}<small>{{ m.motivo_merma }}</small>{% elif m.sugerido_por_fefo %}<small>Sugerido por FEFO</small>{% endif %}
+        {% if m.id_cancelacion %}<small class="texto-rojo">Cancelado por {{ m.cancelado_por }}</small>{% endif %}</span></span></td>
+      <td>
+        {% if puede('movimiento.cancelar') and m.tipo_movimiento in cancelables and not m.id_cancelacion %}
+        <details class="cancelar">
+          <summary class="btn chico claro">Cancelar</summary>
+          <form method="post" action="{{ url_for('movimientos.cancelar', id_movimiento=m.id_movimiento) }}" class="formulario">
+            <input type="hidden" name="volver" value="{{ request.full_path }}">
+            <label>Motivo de la cancelación <input name="motivo" required placeholder="Ej.: se capturó en el lote equivocado"></label>
+            <button class="btn chico rojo">Confirmar cancelación</button>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}<tr class="fila-vacia"><td colspan="7">{{ vacio("No hay movimientos con esos filtros.") }}</td></tr>{% endfor %}
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const plegable = document.getElementById('ajuste');
+    if (plegable && location.hash === '#ajuste') plegable.open = true;  // desde «Ajuste por conteo» en Inicio
+    const sel = document.querySelector('[data-lote-ajuste]');
+    if (!sel) return;
+    const sistema = document.querySelector('[data-sistema]'), contado = document.querySelector('[data-contado]'),
+          dif = document.querySelector('[data-diferencia]');
+    function calcular() {
+      const op = sel.selectedOptions[0];
+      const actual = op && op.dataset.actual ? parseFloat(op.dataset.actual.replace(/,/g, '')) : null;
+      const unidad = op ? (op.dataset.unidad || '') : '';
+      sistema.textContent = actual === null ? '—' : op.dataset.actual + ' ' + unidad;
+      if (actual === null || contado.value === '') { dif.textContent = ''; return; }
+      const d = Math.round((parseFloat(contado.value) - actual) * 100) / 100;
+      dif.textContent = d === 0 ? 'Coincide con el sistema: no hace falta ajustar.'
+        : 'Diferencia: ' + (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + unidad + '. Se guardará como movimiento «Ajuste».';
+    }
+    sel.addEventListener('change', calcular); contado.addEventListener('input', calcular); calcular();
+  })();
+</script>
+{% endblock %}

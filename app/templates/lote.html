@@ -11,6 +11,7 @@
     <dt>Sucursal</dt><dd>{{ l.sucursal }}</dd>
     <dt>Ubicación</dt><dd>{{ l.nombre_equipo }}</dd>
     <dt>Recepción</dt><dd>{{ l.fecha_recepcion|fecha }}</dd>
+    <dt>Registrado por</dt><dd>{{ registrado_por }}</dd>
     <dt>Caducidad</dt><dd>{{ l.fecha_caducidad|fecha }}</dd>
     <dt>Cantidad inicial</dt><dd>{{ l.cantidad_inicial|num }} {{ l.unidad_medida }}</dd>
     <dt>Existencia</dt><dd><b>{{ l.cantidad_actual|num }} {{ l.unidad_medida }}</b></dd>
@@ -26,13 +27,16 @@
 </section>
 </div>
 <section class="tarjeta">
-  <h2>Movimientos</h2>
+  <div class="titulo-seccion"><h2>Movimientos</h2>
+    <a href="{{ url_for('movimientos.kardex', lote=l.codigo_lote, desde=l.fecha_recepcion.date().isoformat(), alcance='todos' if puede('movimientos.ver_todos') else None) }}">Ver en Movimientos</a></div>
   <table class="tabla">
-    <tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Detalle</th><th>Usuario</th><th>FEFO</th></tr>
+    <tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Saldo</th><th>Detalle</th><th>Responsable</th><th>FEFO</th></tr>
     {% for m in movimientos %}
-    <tr><td>{{ m.fecha_movimiento|fecha }}</td><td>{{ m.tipo_movimiento|nombre }}</td><td>{{ m.cantidad|num }} {{ l.unidad_medida }}</td>
-      <td>{{ m.motivo_merma or '—' }}</td><td>{{ m.nombre_completo }}</td><td>{{ 'Sí' if m.sugerido_por_fefo else 'No' }}</td></tr>
-    {% else %}<tr class="fila-vacia"><td colspan="6">{{ vacio("Sin movimientos.") }}</td></tr>{% endfor %}
+    <tr class="{{ 'cancelado' if m.id_cancelacion }}"><td>{{ m.fecha_movimiento|fecha }}</td><td><span class="etiqueta tipo-{{ m.tipo_movimiento|lower }}">{{ m.tipo_movimiento|nombre }}</span></td>
+      <td class="num">{{ '%+g'|format(m.delta|float) if m.delta else '0' }} {{ l.unidad_medida }}</td><td class="num">{{ m.saldo|num }}</td>
+      <td>{{ m.motivo_merma or '—' }}{% if m.id_cancelacion %}<br><small class="texto-rojo">Cancelado por {{ m.cancelado_por }}</small>{% endif %}</td>
+      <td>{{ m.responsable or 'Sin dato' }}</td><td>{{ 'Sí' if m.sugerido_por_fefo else 'No' }}</td></tr>
+    {% else %}<tr class="fila-vacia"><td colspan="7">{{ vacio("Sin movimientos.") }}</td></tr>{% endfor %}
   </table>
 </section>
 <div class="rejilla">

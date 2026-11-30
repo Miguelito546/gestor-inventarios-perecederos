@@ -1,20 +1,63 @@
 {% extends "base.html" %}
 {% block contenido %}
+{% set saludo = 'Buenos días' if hora < 12 else 'Buenas tardes' if hora < 19 else 'Buenas noches' %}
 <div class="encabezado">
-  <div><h1>Hola, {{ u.nombre_completo.split(' ')[0] }}</h1>
-    <p>Resumen de {{ u.sucursal or 'la sucursal seleccionada' }} · {{ ahora|fecha }}</p></div>
-  <div class="acciones">
-    <a class="btn claro" href="{{ url_for('inventario.registrar_movimiento') }}">Consumo / merma</a>
-    <a class="btn" href="{{ url_for('inventario.registrar_lote') }}">+ Registrar lote</a>
-  </div>
+  <div><h1>{{ saludo }}, {{ u.nombre_completo.split(' ')[0] }}</h1>
+    <p>Esto es lo que pasa hoy en {{ u.sucursal or 'la sucursal seleccionada' }} · {{ ahora|fecha }}. Entraste como <b>{{ u.username }}</b> · {{ u.rol }}.</p></div>
 </div>
 
+<section class="seccion" aria-labelledby="t-acciones">
+  <h2 id="t-acciones">¿Qué quieres hacer?</h2>
+  <div class="accesos">
+    {% if puede('lote.registrar') %}
+    <a class="acceso verde" href="{{ url_for('inventario.registrar_lote') }}"><span class="acceso-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">{{ iconos['entrada']|safe }}</svg></span><span><b>Registrar entrada</b><small>Llegó producto nuevo</small></span></a>
+    {% endif %}
+    {% if puede('inventario.ver') and puede('movimiento.consumo') %}
+    <a class="acceso azul" href="{{ url_for('inventario.registrar_movimiento', tipo='Consumo') }}"><span class="acceso-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">{{ iconos['salida']|safe }}</svg></span><span><b>Registrar salida</b><small>Usar producto en cocina</small></span></a>
+    {% endif %}
+    {% if puede('inventario.ver') and puede('movimiento.merma') %}
+    <a class="acceso naranja" href="{{ url_for('inventario.registrar_movimiento', tipo='Merma') }}"><span class="acceso-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg></span><span><b>Registrar merma</b><small>Producto dañado o vencido</small></span></a>
+    {% endif %}
+    {% if puede('inventario.ver') %}
+    <a class="acceso gris" href="{{ url_for('movimientos.kardex') }}"><span class="acceso-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">{{ iconos['movimientos']|safe }}</svg></span><span><b>Ver movimientos</b><small>{{ 'De toda la sucursal' if puede('movimientos.ver_todos') else 'Los que tú registraste' }}</small></span></a>
+    {% endif %}
+    {% if puede('movimiento.ajuste') %}
+    <a class="acceso morado" href="{{ url_for('movimientos.kardex') }}#ajuste"><span class="acceso-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5H5v4M15 5h4v4M9 19H5v-4M15 19h4v-4"/><path d="M9 12h6"/></svg></span><span><b>Ajuste por conteo</b><small>Corregir con conteo físico</small></span></a>
+    {% endif %}
+    {% if puede('admin.permisos') %}
+    <a class="acceso verde" href="{{ url_for('admin.permisos_rol') }}"><span class="acceso-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">{{ iconos['permisos']|safe }}</svg></span><span><b>Permisos por rol</b><small>Quién puede hacer qué</small></span></a>
+    {% endif %}
+  </div>
+</section>
+
+<h2 class="solo-lector">Resumen de hoy</h2>
 <div class="cifras">
   {% for e, clase in [('Fresco','verde'), ('Próximo a vencer','amarillo'), ('Vencido','rojo'), ('Retenido','morado')] %}
   <a class="cifra {{ clase }}" href="{{ url_for('inventario.consultar', estado=e) }}"><b>{{ estados.get(e, 0) }}</b><span>{{ e }}</span></a>
   {% endfor %}
   <a class="cifra rojo {{ 'destacada' if alertas_pendientes }}" href="{{ url_for('alertas.lista') }}"><b>{{ alertas_pendientes }}</b><span>Alertas activas</span></a>
-  {% if u.rol != 'Empleado' %}<a class="cifra gris" href="{{ url_for('aprovechamiento.descuentos') }}"><b>{{ pendientes_desc }}</b><span>Descuentos por autorizar</span></a>{% endif %}
+  {% if puede('aprovechamiento.autorizar') %}<a class="cifra gris" href="{{ url_for('aprovechamiento.descuentos') }}"><b>{{ pendientes_desc }}</b><span>Descuentos por autorizar</span></a>{% endif %}
+</div>
+
+<div class="rejilla">
+  <section class="tarjeta" aria-labelledby="t-puedes">
+    <h2 id="t-puedes">Lo que puedes hacer como {{ u.rol }}</h2>
+    <p class="tenue">{% if u.rol == 'Administrador' %}Como Administrador tienes todos los permisos.{% else %}Lo decide el Administrador en «Permisos por rol». Si algo está bloqueado y lo necesitas, pídeselo.{% endif %}</p>
+    <ul class="puedes">
+      {% for p in puedes %}
+      <li class="{{ 'si' if p.ok else 'no' }}"><span class="marca-permiso" aria-hidden="true">{{ '✓' if p.ok else '' }}</span><span>{{ p.texto }}</span><small>{{ 'Permitido' if p.ok else 'Bloqueado' }}</small></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="tarjeta" aria-labelledby="t-hoy">
+    <div class="titulo-seccion"><h2 id="t-hoy">Tus movimientos de hoy</h2>{% if puede('inventario.ver') %}<a href="{{ url_for('movimientos.kardex', persona=u.id_usuario if puede('movimientos.ver_todos') else None) }}">Ver todos</a>{% endif %}</div>
+    {% for m in movimientos_hoy %}
+    <div class="mov-hoy">
+      <span class="etiqueta tipo-{{ m.tipo_movimiento|lower }}">{{ m.tipo_movimiento|nombre }}</span>
+      <span><b>{{ '%+g'|format(m.delta|float) if m.delta else '0' }} {{ m.unidad_medida }} {{ m.insumo }}</b><small>{{ m.codigo_lote }}{% if m.sugerido_por_fefo %} · sugerido por FEFO{% endif %}{% if m.motivo_merma and m.tipo_movimiento != 'Entrada' %} · {{ m.motivo_merma }}{% endif %} · {{ m.fecha_movimiento.strftime('%H:%M') }}</small></span>
+    </div>
+    {% else %}{{ vacio("Hoy todavía no registras movimientos.", icono="↺") }}{% endfor %}
+  </section>
 </div>
 
 <div class="rejilla">

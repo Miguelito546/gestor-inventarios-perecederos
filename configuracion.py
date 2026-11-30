@@ -59,6 +59,8 @@ PUERTO_APP = int(_valor("PUERTO_APP", "aplicacion", "puerto", "5000"))   # http:
 PERMITIR_RED = _si(_valor("PERMITIR_RED", "aplicacion", "permitir_red", "si"))
 CLAVE_SECRETA = os.environ.get("CLAVE_SECRETA", "prototipo-equipo1-itvh-cambiar")
 MINUTOS_INACTIVIDAD = 15        # RF-001: cierre de sesión por inactividad
+INTENTOS_LOGIN = 3              # Intentos fallidos seguidos antes de bloquear la cuenta
+MINUTOS_BLOQUEO = 5             # Tiempo que la cuenta queda bloqueada tras esos intentos
 ZONA_HORARIA = "-06:00"         # RNF-012: Villahermosa (sin horario de verano)
 
 # --- Procesos automáticos --------------------------------------------------

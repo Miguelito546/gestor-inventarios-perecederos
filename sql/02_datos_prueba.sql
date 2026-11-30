@@ -139,6 +139,29 @@ INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`
 (3, 2, 'Merma', 15.00, 'Empaque dañado en la recepción', 0, @hoy - INTERVAL 8 DAY + INTERVAL 11 HOUR),
 (2, 2, 'Ajuste_Descuento', 0.00, 'Descuento autorizado del 10 %', 0, @ahora - INTERVAL 7 HOUR);
 
+-- [v4] Quién registró cada lote (RNF-011) y su movimiento de Entrada, para que el
+-- historial de movimientos (kardex) muestre entradas y salidas con su responsable.
+UPDATE `lotes` SET `id_usuario_registro` = CASE
+    WHEN `id_sucursal` = 1 AND `id_lote` = 8 THEN 2
+    WHEN `id_sucursal` = 1 THEN 3
+    WHEN `id_sucursal` = 2 THEN 5
+    ELSE 1 END;
+
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`)
+SELECT `id_lote`, `id_usuario_registro`, 'Entrada', `cantidad_inicial`, 'Recepción del lote', 0, `fecha_recepcion` FROM `lotes`;
+
+-- [v4] Ejemplo de corrección: un consumo capturado en el lote equivocado se cancela
+-- (no se borra) con un movimiento inverso hecho por el supervisor.
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
+(7, 3, 'Consumo', 6.00, NULL, 0, @hoy - INTERVAL 1 DAY + INTERVAL 14 HOUR);
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `id_movimiento_origen`, `fecha_movimiento`) VALUES
+(7, 2, 'Cancelacion', 6.00, 'Se capturó en el lote equivocado', 0, LAST_INSERT_ID(), @hoy - INTERVAL 1 DAY + INTERVAL 15 HOUR);
+
+-- [v4] Ejemplo de ajuste por conteo físico: el sistema decía 80 kg y se contaron 78 kg.
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
+(6, 2, 'Ajuste', -2.00, 'Conteo físico semanal del congelador', 0, @hoy - INTERVAL 1 DAY + INTERVAL 19 HOUR);
+UPDATE `lotes` SET `cantidad_actual` = 78.00 WHERE `id_lote` = 6;
+
 -- ----------------------------------------------------------------------------
 -- 7. Lecturas de temperatura de las últimas 24 h (cada 10 min) del simulador IoT
 --    * Equipo 1: falla hace ~20 h (5.8 - 6.4 °C por 30 min), ya resuelta.

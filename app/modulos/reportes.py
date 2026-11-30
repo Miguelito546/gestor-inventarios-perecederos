@@ -6,7 +6,8 @@ from datetime import date, timedelta
 from flask import Blueprint, Response, flash, render_template, request
 
 from ..bd import bd
-from ..seguridad import es_admin, requiere_rol, usuario
+from ..permisos import requiere_permiso
+from ..seguridad import es_admin, usuario
 
 bp = Blueprint("reportes", __name__)
 
@@ -45,6 +46,7 @@ def generar(tipo, id_sucursal, desde, hasta):
             "m.fecha_movimiento, u.nombre_completo FROM movimientos_inventario m JOIN lotes l ON l.id_lote = m.id_lote "
             "JOIN insumos i ON i.id_insumo = l.id_insumo JOIN sucursales s ON s.id_sucursal = l.id_sucursal "
             "JOIN usuarios u ON u.id_usuario = m.id_usuario WHERE m.tipo_movimiento = 'Merma' "
+            "AND NOT EXISTS (SELECT 1 FROM movimientos_inventario c WHERE c.id_movimiento_origen = m.id_movimiento) "
             "AND DATE(m.fecha_movimiento) BETWEEN %s AND %s" + cond + " ORDER BY m.fecha_movimiento", args)
         totales = {}
         for r in filas:
@@ -131,7 +133,7 @@ def respuesta_pdf(titulo, subtitulo, encabezados, filas, totales, nombre="report
 
 
 @bp.route("/reportes")
-@requiere_rol("Supervisor", "Administrador")
+@requiere_permiso("reportes.generar")
 def generar_reporte():
     base = bd()
     hoy = date.today()

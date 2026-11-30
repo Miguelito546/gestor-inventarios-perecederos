@@ -9,7 +9,8 @@ import configuracion as cfg
 from .. import simulador
 from ..bd import bd
 from ..motor import LecturaInvalida, recibir_lectura
-from ..seguridad import es_admin, requiere_rol, requiere_sesion, sucursal_actual, verificar_sucursal
+from ..permisos import requiere_permiso
+from ..seguridad import es_admin, requiere_sesion, sucursal_actual, verificar_sucursal
 
 bp = Blueprint("monitoreo", __name__)
 
@@ -29,7 +30,7 @@ def equipos_con_actual(base, id_sucursal):
 
 
 @bp.route("/monitoreo")
-@requiere_sesion
+@requiere_permiso("inventario.ver")
 def ver():
     base = bd()
     equipos = equipos_con_actual(base, sucursal_actual())
@@ -86,7 +87,7 @@ def api_lecturas():
 
 # ---------------------------------------------------------------- Control del simulador (demostración)
 @bp.route("/simulador", methods=["GET", "POST"])
-@requiere_rol("Supervisor", "Administrador")
+@requiere_permiso("simulador.usar")
 def control_simulador():
     base = bd()
     if request.method == "POST":

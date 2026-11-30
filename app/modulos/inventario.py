@@ -10,7 +10,8 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..bd import auditar, bd
 from ..motor import candado, ciclo
-from ..seguridad import requiere_rol, requiere_sesion, sucursal_actual, usuario
+from ..permisos import exigir, puede, requiere_permiso
+from ..seguridad import sucursal_actual, usuario
 
 bp = Blueprint("inventario", __name__)
 
@@ -34,7 +35,7 @@ def a_fecha(texto):
 
 # ---------------------------------------------------------------- RF-002
 @bp.route("/inventario")
-@requiere_sesion
+@requiere_permiso("inventario.ver")
 def consultar():
     base = bd()
     suc = sucursal_actual()
@@ -69,7 +70,7 @@ def consultar():
 
 # ---------------------------------------------------------------- RF-005 y catálogos
 @bp.route("/catalogos", methods=["GET", "POST"])
-@requiere_rol("Supervisor", "Administrador")
+@requiere_permiso("catalogos.editar")
 def catalogos():
     base = bd()
     if request.method == "POST":
@@ -132,7 +133,7 @@ def registrar_insumo(base):
 
 # ---------------------------------------------------------------- RF-006
 @bp.route("/lotes/nuevo", methods=["GET", "POST"])
-@requiere_rol("Empleado", "Supervisor", "Administrador")
+@requiere_permiso("lote.registrar")
 def registrar_lote():
     base = bd()
     suc = sucursal_actual()
@@ -177,29 +178,50 @@ def registrar_lote():
                 flash(e, "error")
         else:
             with candado, base.transaccion():
+                yo = usuario()["id_usuario"]  # responsable: siempre quien tiene la sesión iniciada
                 nuevo = base.ex(
                     "INSERT INTO lotes (codigo_lote, id_insumo, id_proveedor, id_sucursal, id_equipo, cantidad_inicial, "
-                    "cantidad_actual, fecha_recepcion, fecha_caducidad, estado_lote) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'Fresco')",
+                    "cantidad_actual, fecha_recepcion, fecha_caducidad, estado_lote, id_usuario_registro) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'Fresco',%s)",
                     (codigo, insumo["id_insumo"], datos["id_proveedor"], suc, equipo["id_equipo"], cantidad, cantidad,
-                     recepcion, caducidad))
+                     recepcion, caducidad, yo))
                 base.ex("INSERT INTO historial_estados_lote (id_lote, estado_anterior, estado_nuevo, motivo_cambio, id_usuario) "
-                        "VALUES (%s, NULL, 'Fresco', 'Registro del lote (RF-006)', %s)", (nuevo, usuario()["id_usuario"]))
+                        "VALUES (%s, NULL, 'Fresco', 'Registro del lote (RF-006)', %s)", (nuevo, yo))
+                base.ex("INSERT INTO movimientos_inventario (id_lote, id_usuario, tipo_movimiento, cantidad, motivo_merma, "
+                        "sugerido_por_fefo) VALUES (%s,%s,'Entrada',%s,'Recepción del lote',0)", (nuevo, yo, cantidad))
                 auditar(base, usuario()["id_usuario"], "lotes", "INSERT",
                         f"Lote {codigo}: {cantidad} {insumo['unidad_medida']} de {insumo['nombre']}")
             ciclo(base)  # calcula de inmediato su estado real (RF-003)
             estado = base.q1("SELECT estado_lote FROM lotes WHERE id_lote = %s", (nuevo,))["estado_lote"]
             flash(f"Lote {codigo} registrado (identificador {nuevo}). Estado: {estado}.", "ok")
             return redirect(url_for("trazabilidad.lote", id_lote=nuevo))
-    return render_template("lote_nuevo.html", insumos=insumos, proveedores=proveedores, equipos=equipos, d=datos)
+    recientes = base.q(
+        "SELECT l.id_lote, l.codigo_lote, l.cantidad_inicial, l.fecha_recepcion, i.nombre AS insumo, i.unidad_medida, "
+        "u.nombre_completo AS responsable FROM lotes l JOIN insumos i ON i.id_insumo = l.id_insumo "
+        "LEFT JOIN usuarios u ON u.id_usuario = l.id_usuario_registro WHERE l.id_sucursal = %s "
+        + ("" if puede("movimientos.ver_todos") else "AND l.id_usuario_registro = %s ") +
+        "ORDER BY l.fecha_recepcion DESC, l.id_lote DESC LIMIT 5",
+        (suc,) if puede("movimientos.ver_todos") else (suc, usuario()["id_usuario"]))
+    return render_template("lote_nuevo.html", insumos=insumos, proveedores=proveedores, equipos=equipos, d=datos,
+                           recientes=recientes)
 
 
 # ---------------------------------------------------------------- RF-007
+MOTIVOS_MERMA = ("Caducado", "Cadena de frío rota", "Empaque dañado", "Contaminación", "Error de preparación")
+
+
 @bp.route("/movimientos/nuevo", methods=["GET", "POST"])
-@requiere_rol("Empleado", "Supervisor", "Administrador")
+@requiere_permiso("inventario.ver")
 def registrar_movimiento():
     base = bd()
     suc = sucursal_actual()
-    tipo = request.values.get("tipo", "Consumo")
+    tipo = request.values.get("tipo", "")
+    if tipo not in ("Consumo", "Merma"):
+        tipo = "Consumo" if puede("movimiento.consumo") or not puede("movimiento.merma") else "Merma"
+    if request.method == "POST":
+        exigir("movimiento.consumo" if tipo == "Consumo" else "movimiento.merma")
+    elif not puede("movimiento.consumo") and not puede("movimiento.merma"):
+        exigir("movimiento.consumo")
     id_insumo = request.values.get("id_insumo", "")
     insumos = base.q(
         "SELECT DISTINCT i.* FROM insumos i JOIN lotes l ON l.id_insumo = i.id_insumo "
@@ -250,5 +272,14 @@ def registrar_movimiento():
             nueva = lote["cantidad_actual"] - cantidad
             flash(f"{'Consumo registrado' if tipo == 'Consumo' else 'Merma registrada'}. Nueva existencia de {lote['codigo_lote']}: {nueva} {lote['unidad_medida']}.", "ok")
             return redirect(url_for("inventario.registrar_movimiento", tipo=tipo, id_insumo=id_insumo))
+    todos = puede("movimientos.ver_todos")
+    ultimos = base.q(
+        "SELECT m.fecha_movimiento, m.tipo_movimiento, m.cantidad, m.motivo_merma, l.codigo_lote, i.nombre AS insumo, "
+        "i.unidad_medida, u.nombre_completo AS responsable FROM movimientos_inventario m "
+        "JOIN lotes l ON l.id_lote = m.id_lote JOIN insumos i ON i.id_insumo = l.id_insumo "
+        "LEFT JOIN usuarios u ON u.id_usuario = m.id_usuario "
+        "WHERE l.id_sucursal = %s AND m.tipo_movimiento = %s " + ("" if todos else "AND m.id_usuario = %s ") +
+        "ORDER BY m.fecha_movimiento DESC, m.id_movimiento DESC LIMIT 5",
+        (suc, tipo) if todos else (suc, tipo, usuario()["id_usuario"]))
     return render_template("movimiento.html", insumos=insumos, lotes=lotes, sugerido=sugerido,
-                           tipo=tipo, id_insumo=id_insumo)
+                           tipo=tipo, id_insumo=id_insumo, ultimos=ultimos, motivos=MOTIVOS_MERMA, todos=todos)
