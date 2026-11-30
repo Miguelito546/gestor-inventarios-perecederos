@@ -727,3 +727,47 @@ details.plegable > form { padding: 0 var(--sp-5) var(--sp-5); }
 .formulario .acciones .responsable { flex: 1 1 360px; }
 @media (max-width: 1023px) { .ajuste-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .ajuste-campos { grid-template-columns: minmax(0, 1fr); } details.plegable > summary, details.plegable > form { padding-left: var(--sp-4); padding-right: var(--sp-4); } }
+
+/* Términos, Aviso de privacidad, aceptación y Ayuda */
+.contenido.solo.documento { max-width: 880px; padding-top: var(--sp-6); }
+.doc-barra { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-3); }
+.doc-barra .volver { margin: 0; }
+.doc-barra form { margin: 0; }
+.legal { padding: var(--sp-6); line-height: 1.65; }
+.legal > header { margin-bottom: var(--sp-4); }
+.legal h1 { font-size: var(--fs-xl); }
+.legal h2 { margin: var(--sp-6) 0 var(--sp-2); font-size: var(--fs-lg); }
+.legal h3 { margin: var(--sp-4) 0 var(--sp-2); }
+.legal ul, .legal ol { padding-left: 1.3em; margin: 0 0 var(--sp-3); }
+.legal li { margin-bottom: var(--sp-1); }
+.legal .tabla-scroll { margin: var(--sp-2) 0 var(--sp-4); box-shadow: none; }
+.legal .tabla-scroll .tabla { min-width: 640px; }
+mark.pendiente { background: var(--c-aviso-suave); color: var(--c-aviso); padding: 0 .3em; border-radius: 4px; font-weight: var(--fw-medio); }
+.aceptar { display: flex; flex-direction: column; gap: var(--sp-4); }
+.aceptar-cabecera { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; }
+.aceptar-cabecera img { flex: none; width: 64px; height: 64px; border-radius: 16px; box-shadow: var(--sombra-sm); background: #fff; }
+.aceptar-cabecera > div { flex: 1 1 360px; }
+.aceptar-cabecera h1 { margin: 0 0 var(--sp-1); }
+.aceptar-cabecera p { margin: 0; }
+.aceptar-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.aceptar-resumen .tarjeta { margin: 0; display: flex; flex-direction: column; }
+.aceptar-resumen p { font-size: var(--fs-sm); flex: 1; }
+.aceptar-form { display: flex; flex-direction: column; gap: var(--sp-4); margin: 0; border-color: var(--c-primario); }
+.aceptar-form label.check { font-size: var(--fs-md); align-items: flex-start; }
+.aceptar-form label.check input { margin-top: 3px; flex: none; }
+.aceptar-form .nota, .doc-tarjeta .nota, .tarjeta .nota { font-size: var(--fs-xs); margin: 0; }
+.login .aviso-legal { font-size: var(--fs-xs); margin: 0; text-align: center; }
+.rejilla.documentos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: stretch; }
+.doc-tarjeta { display: flex; flex-direction: column; gap: var(--sp-3); }
+.doc-tarjeta .doc-texto { flex: 1; }
+.doc-tarjeta h2 { margin: 0 0 var(--sp-1); }
+.doc-tarjeta p { margin: 0 0 var(--sp-2); }
+.doc-tarjeta form { margin: 0; }
+.doc-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--c-primario-suave); color: var(--c-primario-texto); }
+.doc-icono .ic { width: 22px; height: 22px; }
+@media (max-width: 767px) {
+  .contenido.solo.documento { padding: var(--sp-4) var(--sp-3); }
+  .legal { padding: var(--sp-4); }
+  .aceptar-resumen { grid-template-columns: minmax(0, 1fr); }
+}
+.estado-terminos { display: block; margin-top: var(--sp-1); line-height: 1.3; }

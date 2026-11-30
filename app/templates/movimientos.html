@@ -4,7 +4,6 @@
 <div class="encabezado">
   <div><h1>Movimientos de inventario</h1>
     <p>Todo lo que entra y sale, con la persona que lo hizo. Nada se borra: un error se corrige con una cancelación.</p></div>
-  <div class="acciones"><a class="btn claro" href="{{ url_for('movimientos.kardex', formato='csv', **f) }}">Descargar CSV</a></div>
 </div>
 {% if not todos %}<div class="aviso info"><div>Ves solo los movimientos que <b>tú</b> registraste. Para ver los de otras personas, tu rol necesita el permiso «Ver movimientos de otras personas».</div></div>{% endif %}
 <form method="get" class="tarjeta filtros">
@@ -19,7 +18,9 @@
     {% for p in personas %}<option value="{{ p.id_usuario }}" {% if f.persona == p.id_usuario|string %}selected{% endif %}>{{ p.nombre_completo }}</option>{% endfor %}</select></label>
   {% endif %}
   <label>Lote <input name="lote" value="{{ f.lote }}" placeholder="Código o parte"></label>
+  {% if f.alcance %}<input type="hidden" name="alcance" value="{{ f.alcance }}">{% endif %}
   <button class="btn">Filtrar</button>
+  <button class="btn claro" name="formato" value="csv">Descargar CSV</button>
 </form>
 
 <div class="resumen-mov">

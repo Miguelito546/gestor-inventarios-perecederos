@@ -191,6 +191,19 @@ CREATE TABLE IF NOT EXISTS `permisos_rol` (
 ) ENGINE=InnoDB
 """
 
+TABLA_ACEPTACIONES = """
+CREATE TABLE IF NOT EXISTS `aceptaciones_legales` (
+    `id_aceptacion` INT AUTO_INCREMENT PRIMARY KEY,
+    `id_usuario` INT NOT NULL,
+    `version_terminos` VARCHAR(10) NOT NULL,
+    `version_privacidad` VARCHAR(10) NOT NULL,
+    `fecha_aceptacion` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `origen` VARCHAR(20) NULL,
+    UNIQUE KEY `uq_aceptacion` (`id_usuario`, `version_terminos`, `version_privacidad`),
+    FOREIGN KEY (`id_usuario`) REFERENCES `usuarios`(`id_usuario`)
+) ENGINE=InnoDB
+"""
+
 TIPOS_MOVIMIENTO = "ENUM('Consumo', 'Merma', 'Ajuste_Descuento', 'Donacion', 'Entrada', 'Ajuste', 'Cancelacion')"
 OPERACIONES_BITACORA = "ENUM('INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'LOGIN_FALLIDO', 'BLOQUEO', 'DENEGADO')"
 
@@ -213,6 +226,7 @@ def migrar_estructura():
     with cx.cursor() as c:
         c.execute(TABLAS_EXTRA)
         c.execute(TABLA_PERMISOS)
+        c.execute(TABLA_ACEPTACIONES)
         if _tipo_columna(c, "usuarios", "intentos_fallidos") is None:
             c.execute("ALTER TABLE usuarios ADD COLUMN intentos_fallidos INT NOT NULL DEFAULT 0")
         if _tipo_columna(c, "usuarios", "bloqueado_hasta") is None:

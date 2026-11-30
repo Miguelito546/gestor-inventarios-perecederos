@@ -16,6 +16,7 @@ from ..motor import candado
 from ..permisos import requiere_permiso
 from ..seguridad import ROLES, usuario
 from .inventario import a_decimal
+from .legal import PRIVACIDAD, TERMINOS
 from .reportes import respuesta_csv
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -73,8 +74,11 @@ def usuarios():
             auditar(base, yo, "usuarios", "INSERT", f"Usuario {nuevo} {d['username']} ({d['rol']})")
             flash(f"Usuario {d['username']} creado.", "ok")
         return redirect(url_for("admin.usuarios"))
-    lista = base.q("SELECT u.*, s.nombre AS sucursal FROM usuarios u LEFT JOIN sucursales s ON s.id_sucursal = u.id_sucursal "
-                   "ORDER BY u.activo DESC, u.rol, u.nombre_completo")
+    lista = base.q("SELECT u.*, s.nombre AS sucursal, a.fecha_aceptacion FROM usuarios u "
+                   "LEFT JOIN sucursales s ON s.id_sucursal = u.id_sucursal "
+                   "LEFT JOIN aceptaciones_legales a ON a.id_usuario = u.id_usuario "
+                   "AND a.version_terminos = %s AND a.version_privacidad = %s "
+                   "ORDER BY u.activo DESC, u.rol, u.nombre_completo", (TERMINOS["version"], PRIVACIDAD["version"]))
     return render_template("usuarios.html", usuarios=lista, sucursales=sucursales, roles=ROLES, editar=editar)
 
 
@@ -184,14 +188,17 @@ EVENTOS = {
     "denegado": ("Accesos denegados", "b.operacion = 'DENEGADO'"),
     "inventario": ("Entradas, salidas y ajustes", "b.tabla_afectada IN ('lotes', 'movimientos_inventario')"),
     "permisos": ("Cambios de permisos", "b.tabla_afectada = 'permisos_rol'"),
+    "legal": ("Términos y aviso aceptados", "b.tabla_afectada = 'aceptaciones_legales'"),
     "otros": ("Otros cambios", "b.operacion IN ('INSERT', 'UPDATE', 'DELETE') "
-                              "AND b.tabla_afectada NOT IN ('lotes', 'movimientos_inventario', 'permisos_rol')"),
+                              "AND b.tabla_afectada NOT IN ('lotes', 'movimientos_inventario', 'permisos_rol', "
+                              "'aceptaciones_legales')"),
 }
 TABLAS = {
     "lotes": "Lote", "movimientos_inventario": "Movimiento", "usuarios": "Usuario", "sucursales": "Sucursal",
     "alertas": "Alerta", "insumos": "Insumo", "proveedores": "Proveedor", "bancos_alimentos": "Banco de alimentos",
     "sugerencias_descuento": "Descuento", "propuestas_donacion": "Donación", "equipos_almacenamiento": "Equipo",
-    "configuracion_sucursal": "Umbrales", "permisos_rol": "Permisos", "todas": "Datos de prueba",
+    "configuracion_sucursal": "Umbrales", "permisos_rol": "Permisos", "aceptaciones_legales": "Términos aceptados",
+    "todas": "Datos de prueba",
 }
 
 
@@ -205,6 +212,8 @@ def evento(b):
         return fijos[op]
     if tabla == "permisos_rol":
         return "Permiso cambiado", "verde"
+    if tabla == "aceptaciones_legales":
+        return "Aceptó términos", "verde"
     if tabla == "movimientos_inventario":
         for inicio, texto, clase in (("Consumo", "Consumo", "azul"), ("Merma", "Merma", "naranja"),
                                      ("Ajuste", "Ajuste", "morado"), ("Cancelación", "Cancelación", "gris")):

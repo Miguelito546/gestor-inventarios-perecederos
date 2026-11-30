@@ -141,6 +141,9 @@ def crear_app():
         # Las actualizaciones automáticas de pantalla (/api/...) no cuentan como actividad.
         if not request.path.startswith("/api/"):
             session["ultima_actividad"] = ahora
+        if not g.prueba_permisos:  # primera vez: aceptar Términos y Aviso de privacidad
+            from .modulos.legal import revisar_aceptacion
+            return revisar_aceptacion()
 
     @app.context_processor
     def contexto():
@@ -202,8 +205,8 @@ def crear_app():
         return redirect(url_for("panel.inicio"))
 
     from .modulos import (auth, panel, inventario, movimientos, monitoreo, alertas, trazabilidad,
-                          aprovechamiento, reportes, administracion)
+                          aprovechamiento, reportes, administracion, legal)
     for modulo in (auth, panel, inventario, movimientos, monitoreo, alertas, trazabilidad,
-                   aprovechamiento, reportes, administracion):
+                   aprovechamiento, reportes, administracion, legal):
         app.register_blueprint(modulo.bp)
     return app

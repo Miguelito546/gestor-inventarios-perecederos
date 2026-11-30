@@ -13,10 +13,10 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icono-180.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
 </head>
-<body{% if u %} data-cambios="{{ url_for('panel.cambios') }}" data-huella="{{ huella_actual() }}"{% if request.method == 'GET' %} data-recargable{% endif %}{% endif %}>
+<body{% if u and not sin_menu %} data-cambios="{{ url_for('panel.cambios') }}" data-huella="{{ huella_actual() }}"{% if request.method == 'GET' %} data-recargable{% endif %}{% endif %}>
 <a class="saltar" href="#principal">Saltar al contenido</a>
 <div class="progreso" aria-hidden="true"></div>
-{% if u %}
+{% if u and not sin_menu %}
 {% set ep = request.endpoint or '' %}
 {% macro enlace(endpoint, texto, icono, activo) -%}
   <a href="{{ url_for(endpoint) }}" class="{{ 'activo' if activo }}" {% if activo %}aria-current="page"{% endif %}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{{ iconos[icono]|safe }}</svg><span>{{ texto }}</span>{{ caller() if caller }}</a>
@@ -55,6 +55,8 @@
       {{ enlace('admin.validar', 'Validar permisos', 'validar', ep == 'admin.validar') }}
       {{ enlace('admin.bitacora', 'Bitácora', 'bitacora', ep == 'admin.bitacora') }}
       {% endif %}
+      <span class="menu-grupo">Ayuda</span>
+      {{ enlace('legal.ayuda', 'Manual y avisos', 'ayuda', ep in ('legal.ayuda', 'legal.terminos', 'legal.privacidad')) }}
     </nav>
     <div class="tarjeta-usuario">
       <span class="avatar" aria-hidden="true">{{ avatar }}</span>
@@ -88,14 +90,16 @@
       {% block contenido %}{% endblock %}
       {% include "_esqueleto.html" %}
     </main>
-    <footer class="pie">Prototipo v2 · Equipo 1 · Fundamentos de Ingeniería de Software · ITVH · Datos ficticios (RNF-013)</footer>
+    <footer class="pie">Prototipo v2 · Equipo 1 · Fundamentos de Ingeniería de Software · ITVH · Datos ficticios (RNF-013)<br>
+      <a href="{{ url_for('legal.terminos') }}">Términos y condiciones</a> · <a href="{{ url_for('legal.privacidad') }}">Aviso de privacidad</a> · <a href="{{ url_for('legal.ayuda') }}">Manual de usuario</a></footer>
   </div>
 </div>
 {% else %}
 <main id="principal" class="contenido solo {% block clase_publica %}{% endblock %}" tabindex="-1">
   {% block contenido_publico %}{% include "_avisos.html" %}{{ self.contenido() }}{% endblock %}
 </main>
-<footer class="pie">Prototipo v2 · Equipo 1 · ITVH · Datos ficticios (RNF-013)</footer>
+<footer class="pie">Prototipo v2 · Equipo 1 · ITVH · Datos ficticios (RNF-013)<br>
+  <a href="{{ url_for('legal.terminos') }}">Términos y condiciones</a> · <a href="{{ url_for('legal.privacidad') }}">Aviso de privacidad</a></footer>
 {% endif %}
 <script src="{{ url_for('static', filename='js/interfaz.js') }}"></script>
 {% block scripts %}{% endblock %}

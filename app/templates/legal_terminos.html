@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titulo %}Términos y condiciones{% endblock %}
+{% block clase_publica %}documento{% endblock %}
+{% block contenido %}
+{% set doc = 'terminos' %}{% include "_legal_cabecera.html" %}
+<article class="tarjeta legal">
+  <header>
+    <h1>Términos y condiciones de uso y permisos de la aplicación</h1>
+    <p class="tenue">Gestor Inteligente de Inventarios Perecederos · Versión {{ version_terminos.version }} · Última actualización: {{ version_terminos.fecha }}</p>
+  </header>
+  <div class="aviso info"><div><b>Prototipo académico.</b> Esta aplicación fue desarrollada por el Equipo 1 como proyecto escolar del Instituto Tecnológico de Villahermosa. Funciona con datos ficticios y temperaturas simuladas, y no está conectada a los sistemas de ninguna empresa real.</div></div>
+
+  <h2>1. Aceptación</h2>
+  <p>Al iniciar sesión y usar la aplicación aceptas estos términos y el <a href="{{ url_for('legal.privacidad') }}">Aviso de privacidad</a>. Si no estás de acuerdo, no uses la aplicación.</p>
+
+  <h2>2. Qué es la aplicación</h2>
+  <p>El Gestor Inteligente de Inventarios Perecederos permite registrar insumos y lotes, vigilar fechas de caducidad y temperaturas, generar alertas, rastrear lotes, sugerir descuentos o donaciones y consultar reportes en las sucursales de un caso de estudio simulado (KFC, Villahermosa, Tabasco).</p>
+
+  <h2>3. Tu cuenta</h2>
+  <ul>
+    <li>Tu usuario y contraseña son personales. No los compartas ni los prestes.</li>
+    <li>Eres responsable de lo que se haga con tu cuenta. Cada movimiento queda registrado con tu usuario, fecha y hora.</li>
+    <li>Si crees que alguien más conoce tu contraseña, avisa al administrador para que la restablezca.</li>
+    <li>La sesión se cierra sola tras 15 minutos sin actividad.</li>
+    <li>El administrador puede desactivar una cuenta; su historial se conserva.</li>
+  </ul>
+
+  <h2>4. Permisos de usuario por rol</h2>
+  <p>Cada cuenta tiene un rol y una sucursal. Solo puedes hacer lo que tu rol permite y ver los datos de tu sucursal.</p>
+  <div class="tabla-scroll"><table class="tabla">
+    <tr><th>Rol</th><th>Qué puede hacer</th><th>Qué no puede hacer</th></tr>
+    <tr><td><b>Empleado de sucursal</b></td><td>Consultar inventario, temperaturas y alertas de su sucursal; registrar lotes, consumos y mermas.</td><td>Registrar insumos, cambiar el estado de las alertas, autorizar descuentos o donaciones, ver otras sucursales, gestionar usuarios.</td></tr>
+    <tr><td><b>Supervisor</b></td><td>Todo lo del empleado; registrar insumos; reconocer, atender y cerrar alertas; liberar o dar de baja lotes retenidos; autorizar descuentos y donaciones; consultar trazabilidad y reportes de su sucursal.</td><td>Ver otras sucursales, gestionar usuarios, sucursales o umbrales.</td></tr>
+    <tr><td><b>Administrador</b></td><td>Gestionar usuarios, roles, sucursales, equipos y umbrales; consultar trazabilidad y reportes de todas las sucursales.</td><td>Operar el inventario diario de una sucursal.</td></tr>
+  </table></div>
+
+  <h2>5. Permisos del dispositivo</h2>
+  <p>La aplicación solo necesita lo siguiente para funcionar:</p>
+  <div class="tabla-scroll"><table class="tabla">
+    <tr><th>Permiso o acceso</th><th>Para qué se usa</th></tr>
+    <tr><td>Acceso a internet / red</td><td>Comunicarse con la base de datos compartida en la nube. Es indispensable.</td></tr>
+    <tr><td>Red local (firewall de Windows)</td><td>Opcional: permite abrir la aplicación desde un celular u otra computadora de la misma red Wi-Fi.</td></tr>
+    <tr><td>Archivos de la carpeta del programa</td><td>Leer su configuración (conexion.ini) y escribir su registro de errores (gestor.log).</td></tr>
+  </table></div>
+  <p>La aplicación no solicita ni usa la cámara, el micrófono, la ubicación, los contactos, los mensajes ni otros archivos de tu dispositivo.</p>
+
+  <h2>6. Uso aceptable</h2>
+  <p>Al usar la aplicación te comprometes a no:</p>
+  <ul>
+    <li>Capturar datos personales reales o información real o confidencial de una empresa.</li>
+    <li>Intentar entrar a cuentas ajenas ni ver datos de una sucursal que no te corresponde.</li>
+    <li>Alterar o falsear registros de lotes, temperaturas, mermas o alertas.</li>
+    <li>Manipular el simulador de temperaturas para ocultar o provocar alertas fuera de las pruebas.</li>
+    <li>Desactivar o eludir las medidas de seguridad, ni copiar, modificar o descompilar la aplicación.</li>
+    <li>Usar la aplicación para fines ilegales o distintos a los del proyecto.</li>
+  </ul>
+
+  <h2>7. Datos y alertas</h2>
+  <ul>
+    <li>Los datos de la aplicación son ficticios y se usan para pruebas y demostración.</li>
+    <li>Las temperaturas son simuladas. Las alertas, los estados de los lotes, los descuentos y las donaciones sugeridas son una ayuda para decidir; no sustituyen el criterio del personal ni los controles sanitarios reales (por ejemplo, los de la NOM-251-SSA1-2009).</li>
+    <li>Los descuentos y donaciones solo se aplican cuando un supervisor los autoriza.</li>
+  </ul>
+
+  <h2>8. Disponibilidad</h2>
+  <p>Al ser un prototipo, la aplicación puede tener errores, interrupciones o cambios sin previo aviso. Se busca que esté disponible durante las sesiones de prueba y demostración, pero no se garantiza un servicio continuo.</p>
+
+  <h2>9. Propiedad intelectual</h2>
+  <p>El código y los documentos del proyecto son obra del Equipo 1. La aplicación usa software libre (como Python, Flask, MariaDB o MySQL y Bootstrap) bajo sus propias licencias. Las marcas mencionadas, como KFC, pertenecen a sus titulares y se mencionan solo como caso de estudio académico simulado, sin relación comercial ni autorización de la marca.</p>
+
+  <h2>10. Limitación de responsabilidad</h2>
+  <p>La aplicación se ofrece “tal como está”, con fines académicos. El Equipo 1 y el Instituto Tecnológico de Villahermosa no se hacen responsables de decisiones, pérdidas o daños derivados de usar la aplicación con datos o fines distintos a los de este proyecto.</p>
+
+  <h2>11. Suspensión de cuentas</h2>
+  <p>Podemos suspender o desactivar una cuenta que incumpla estos términos o ponga en riesgo la seguridad del sistema.</p>
+
+  <h2>12. Cambios a estos términos</h2>
+  <p>Podemos actualizar estos términos. La versión vigente estará dentro de la aplicación, con su fecha de actualización. Si sigues usando la aplicación después de un cambio, se entiende que lo aceptas.</p>
+
+  <h2>13. Ley aplicable</h2>
+  <p>Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Para cualquier controversia, las partes se someten a los tribunales competentes de Villahermosa, Tabasco, México.</p>
+
+  <h2>14. Contacto</h2>
+  <p>Equipo 1 – Fundamentos de Ingeniería de Software, Instituto Tecnológico de Villahermosa. Correo: <mark class="pendiente">[correo del equipo]</mark></p>
+</article>
+{% endblock %}

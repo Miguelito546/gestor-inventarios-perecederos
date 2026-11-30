@@ -4,7 +4,6 @@
 <div class="encabezado">
   <div><h1>Bitácora: quién hizo qué <span class="codigo-rf">RNF-011</span></h1>
     <p>Cada registro guarda a la persona que tenía la sesión iniciada, la hora y desde dónde lo hizo. Nadie puede editarla ni borrarla.</p></div>
-  <div class="acciones"><a class="btn claro" href="{{ url_for('admin.bitacora', formato='csv', **f) }}">Descargar CSV</a></div>
 </div>
 <form method="get" class="tarjeta filtros">
   <label>Persona <select name="persona"><option value="">Todas</option>
@@ -15,6 +14,7 @@
   <label>Hasta <input type="date" name="hasta" value="{{ f.hasta }}"></label>
   <label>Buscar en el detalle <input name="texto" value="{{ f.texto }}" placeholder="Ej.: LOT-POLLO"></label>
   <button class="btn">Filtrar</button>
+  <button class="btn claro" name="formato" value="csv">Descargar CSV</button>
 </form>
 <div class="tabla-scroll"><table class="tabla">
   <tr><th>Fecha y hora</th><th>Persona</th><th>Evento</th><th>Detalle</th><th>Desde</th></tr>

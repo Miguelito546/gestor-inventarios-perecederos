@@ -35,6 +35,7 @@
       <button class="btn">Entrar</button>
       <p class="tenue nota">Tras {{ intentos }} intentos fallidos el acceso se bloquea {{ minutos_bloqueo }} minutos. Los intentos y los bloqueos quedan en la bitácora.</p>
     </form>
+    <p class="tenue aviso-legal">Al entrar por primera vez se te pedirá aceptar los <a href="{{ url_for('legal.terminos') }}">Términos y condiciones</a> y el <a href="{{ url_for('legal.privacidad') }}">Aviso de privacidad</a>.</p>
     <details class="tarjeta tenue">
       <summary>Usuarios de prueba</summary>
       <table class="tabla">

@@ -62,6 +62,7 @@ Pedido de la docente: mejor control del inventario, definir qué tipo de usuario
 3. **`movimientos_inventario`**: tipos nuevos `Entrada`, `Ajuste` (conteo físico) y `Cancelacion`, y columna `id_movimiento_origen` (qué movimiento anula una cancelación). En `Ajuste` y `Cancelacion` la cantidad lleva signo. **Nada se borra**: un error se corrige cancelando, lo que crea el movimiento inverso con su motivo y su responsable.
 4. **`usuarios.intentos_fallidos` y `usuarios.bloqueado_hasta`**: tras 3 intentos fallidos la cuenta se bloquea 5 minutos.
 5. **`bitacora_auditoria`**: eventos nuevos `LOGIN`, `LOGOUT`, `LOGIN_FALLIDO`, `BLOQUEO` y `DENEGADO` (intento de hacer algo que el rol no permite), y columna `origen` (Escritorio o Navegador).
+6. **Tabla nueva `aceptaciones_legales`**: quién aceptó los Términos y condiciones y el Aviso de privacidad, qué versión, cuándo y desde dónde (Escritorio o Navegador). Una fila por persona y versión.
 
 ### 02_datos_prueba.sql
 
@@ -79,3 +80,4 @@ Pedido de la docente: mejor control del inventario, definir qué tipo de usuario
 - *Movimientos* (kardex): todo lo que entra y sale, con saldo por lote, filtros y CSV. Sin el permiso «Ver movimientos de otras personas», cada quien ve solo lo suyo.
 - *Permisos por rol* y *Validar permisos* (solo Administrador): la matriz de permisos y una prueba automática que intenta cada acción con una cuenta de cada rol y compara con lo configurado, sin cambiar datos.
 - Los consumos y mermas cancelados ya no cuentan en el riesgo de merma (RF-004) ni en el reporte de mermas (RF-016).
+- *Términos y aviso de privacidad*: la primera vez que cada persona inicia sesión (y otra vez si cambia la versión) debe marcar «He leído y acepto» para continuar; si no acepta, cierra sesión. La aceptación queda en la bitácora y en *Usuarios* se ve quién falta. Los documentos completos y el *Manual de usuario* están en *Ayuda → Manual y avisos*, en pantalla y en PDF.

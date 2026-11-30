@@ -17,6 +17,7 @@ USE `kfc_inventory_db`;
 SET NAMES utf8mb4;
 
 -- Limpieza previa opcional de tablas (en orden inverso por las FK)
+DROP TABLE IF EXISTS `aceptaciones_legales`;
 DROP TABLE IF EXISTS `permisos_rol`;
 DROP TABLE IF EXISTS `simulador_modos`;
 DROP TABLE IF EXISTS `bitacora_auditoria`;
@@ -308,4 +309,16 @@ CREATE TABLE `permisos_rol` (
     `fecha_modificacion` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`rol`, `permiso`),
     FOREIGN KEY (`id_usuario_modifico`) REFERENCES `usuarios`(`id_usuario`) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Quién aceptó los Términos y condiciones y el Aviso de privacidad, qué versión y cuándo [v4]
+CREATE TABLE `aceptaciones_legales` (
+    `id_aceptacion` INT AUTO_INCREMENT PRIMARY KEY,
+    `id_usuario` INT NOT NULL,
+    `version_terminos` VARCHAR(10) NOT NULL,
+    `version_privacidad` VARCHAR(10) NOT NULL,
+    `fecha_aceptacion` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `origen` VARCHAR(20) NULL COMMENT 'Escritorio (.exe) o Navegador',
+    UNIQUE KEY `uq_aceptacion` (`id_usuario`, `version_terminos`, `version_privacidad`),
+    FOREIGN KEY (`id_usuario`) REFERENCES `usuarios`(`id_usuario`)
 ) ENGINE=InnoDB;

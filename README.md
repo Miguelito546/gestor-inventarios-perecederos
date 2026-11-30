@@ -114,6 +114,8 @@ Para generar el .exe en tu propia PC: `pip install -r requirements-escritorio.tx
 
 Son los valores iniciales: el `admin` los cambia en *Administración → Permisos por rol* y los comprueba en *Validar permisos*. Cada registro guarda a la persona con la sesión iniciada; tras 3 contraseñas incorrectas seguidas la cuenta se bloquea 5 minutos.
 
+La primera vez que cada persona entra, la aplicación le pide aceptar los **Términos y condiciones** y el **Aviso de privacidad** (se guarda quién, cuándo, qué versión y desde dónde). Los documentos completos y el **Manual de usuario** (PDF) están en *Ayuda → Manual y avisos*. Para pedir la aceptación otra vez, sube la versión en `app/modulos/legal.py`.
+
 ### Antes de cada presentación
 
 Como `admin`, en *Bitácora → Reiniciar datos de demostración*. Borra todo y vuelve a cargar los datos de prueba **con las fechas de ese día**.
@@ -125,7 +127,7 @@ Desde el celular (misma red Wi-Fi, con el .exe abierto en una PC): abre `http://
 
 ## 6. Guion sugerido para la demostración
 
-1. **RF-001**: entra con una contraseña mal escrita (el mensaje no dice qué dato falló, pero sí cuántos intentos quedan) y luego como `empleado`. Arriba a la derecha está el botón **Modo oscuro / Modo claro**.
+1. **RF-001**: entra con una contraseña mal escrita (el mensaje no dice qué dato falló, pero sí cuántos intentos quedan) y luego como `empleado`. Acepta los términos y el aviso de privacidad (solo se pide la primera vez). Arriba a la derecha está el botón **Modo oscuro / Modo claro**.
 2. **RF-002**: en *Inventario*, los colores por estado y los filtros.
 3. **RF-006 y RF-007**: *Entrada de producto*, y luego *Salida y merma*. El sistema sugiere el lote que vence primero (FEFO), no deja consumir un lote vencido y muestra que el responsable se toma de la sesión. En *Movimientos* el empleado ve solo lo que él registró; si intenta abrir *Reportes*, el sistema lo impide y lo anota en la bitácora.
 4. Entra como `supervisor`. En *Movimientos* ve los de todos, cancela un consumo (con motivo) y hace un *Ajuste por conteo físico*. En *Alertas* hay una de caducidad y otra de un lote vencido. Atiéndelas y ciérralas con comentario (RF-012).

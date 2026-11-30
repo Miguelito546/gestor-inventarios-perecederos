@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Manual y avisos{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <h1>Manual y avisos</h1>
+    <p>Consulta el manual de usuario y vuelve a leer los términos y el aviso de privacidad cuando quieras.</p>
+  </div>
+</div>
+
+{% set docs = [
+  ('manual', 'Manual de usuario', 'Cómo entrar, registrar entradas y salidas, atender alertas, consultar la trazabilidad y generar reportes.', None, None),
+  ('terminos', 'Términos y condiciones', 'Reglas de uso de la cuenta, permisos por rol y del dispositivo, y responsabilidades.', 'legal.terminos', version_terminos),
+  ('privacidad', 'Aviso de privacidad', 'Qué datos personales se guardan, para qué se usan y cómo ejercer tus derechos ARCO.', 'legal.privacidad', version_privacidad),
+] %}
+<div class="rejilla documentos">
+  {% for clave, titulo, texto, pagina, version in docs %}
+  <section class="tarjeta doc-tarjeta">
+    <span class="doc-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">{{ iconos[{'manual': 'ayuda', 'terminos': 'documento', 'privacidad': 'validar'}[clave]]|safe }}</svg></span>
+    <div class="doc-texto">
+      <h2>{{ titulo }}</h2>
+      <p class="tenue">{{ texto }}</p>
+      {% if version %}<p class="nota">Versión {{ version.version }} · Actualizado el {{ version.fecha }}</p>{% else %}<p class="nota">Documento PDF</p>{% endif %}
+    </div>
+    <div class="acciones">
+      {% if pagina %}<a class="btn claro" href="{{ url_for(pagina) }}">Leer en pantalla</a>
+      {% elif not en_escritorio %}<a class="btn claro" href="{{ url_for('legal.documento', nombre=clave) }}" target="_blank" rel="noopener">Abrir PDF</a>{% endif %}
+      <form method="get" action="{{ url_for('legal.documento', nombre=clave) }}">
+        <button class="btn {{ '' if clave == 'manual' else 'claro' }}" name="formato" value="pdf">Descargar PDF</button>
+      </form>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="tarjeta">
+  <h2>Tu aceptación</h2>
+  {% if aceptado %}
+  <p><span class="etiqueta verde">Aceptado</span> Aceptaste los términos (versión {{ aceptado.version_terminos }}) y el aviso de privacidad (versión {{ aceptado.version_privacidad }}) el {{ aceptado.fecha_aceptacion|fecha }}{% if aceptado.origen %} desde {{ 'el programa de escritorio' if aceptado.origen == 'Escritorio' else 'el navegador' }}{% endif %}.</p>
+  {% else %}
+  <p><span class="etiqueta amarillo">Pendiente</span> Aún no aceptas la versión vigente.</p>
+  {% endif %}
+  <p class="tenue nota">Si los términos o el aviso cambian de versión, se te pedirá aceptarlos otra vez al entrar. La aceptación queda en la bitácora.</p>
+</section>
+{% endblock %}

@@ -8,7 +8,10 @@
     <tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Sucursal</th><th>Estado</th><th></th></tr>
     {% for x in usuarios %}
     <tr class="{{ 'tenue' if not x.activo }}"><td>{{ x.nombre_completo }}</td><td>{{ x.username }}</td><td>{{ x.rol }}</td><td>{{ x.sucursal or 'Todas' }}</td>
-      <td>{{ 'Activo' if x.activo else 'Inactivo' }}</td><td><a href="?editar={{ x.id_usuario }}">Editar</a></td></tr>
+      <td>{{ 'Activo' if x.activo else 'Inactivo' }}
+        {% if x.fecha_aceptacion %}<small class="tenue estado-terminos" title="Aceptó los términos y el aviso de privacidad vigentes">Términos aceptados {{ x.fecha_aceptacion|fecha(false) }}</small>
+        {% else %}<small class="estado-terminos" title="Se le pedirán al entrar"><span class="etiqueta amarillo">Términos pendientes</span></small>{% endif %}</td>
+      <td><a href="?editar={{ x.id_usuario }}">Editar</a></td></tr>
     {% endfor %}
   </table>
 </section>
