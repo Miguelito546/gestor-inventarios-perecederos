@@ -15,12 +15,12 @@
   <div class="aceptar-resumen">
     <section class="tarjeta">
       <h2>Términos de uso</h2>
-      <p>Esta aplicación es un prototipo académico con datos ficticios y temperaturas simuladas. Tu cuenta es personal: no compartas tu contraseña. Solo puedes usar las funciones de tu rol y ver los datos de tu sucursal. No captures datos reales ni intentes entrar a información que no te corresponde. Las alertas y sugerencias son una ayuda y no sustituyen los controles sanitarios reales. La aplicación solo usa tu conexión a internet; no accede a tu cámara, ubicación ni contactos.</p>
+      {% include "_resumen_terminos.html" %}
       <a href="{{ url_for('legal.terminos') }}">Leer los términos y condiciones completos (versión {{ version_terminos.version }})</a>
     </section>
     <section class="tarjeta">
       <h2>Aviso de privacidad</h2>
-      <p>Para darte acceso guardamos tu nombre, usuario, contraseña (cifrada), rol y sucursal, y registramos qué usuario realiza cada movimiento, con fecha y hora. Usamos estos datos solo para identificarte, aplicar tus permisos, llevar la trazabilidad y mantener la seguridad. No los vendemos ni los transferimos a terceros. Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición en <mark class="pendiente">[correo del equipo]</mark>.</p>
+      {% include "_resumen_privacidad.html" %}
       <a href="{{ url_for('legal.privacidad') }}">Leer el aviso de privacidad completo (versión {{ version_privacidad.version }})</a>
     </section>
   </div>

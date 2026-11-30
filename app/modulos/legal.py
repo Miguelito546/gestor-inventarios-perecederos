@@ -13,8 +13,10 @@ from ..seguridad import requiere_sesion, usuario
 
 bp = Blueprint("legal", __name__)
 
-TERMINOS = {"version": "1.0", "fecha": "22/11/2026"}
-PRIVACIDAD = {"version": "1.0", "fecha": "22/11/2026"}
+# Al cambiar el texto, sube la versión: todos tendrán que aceptarla otra vez al entrar.
+# Los PDF están en static/docs y el texto completo en legal_terminos.html y legal_privacidad.html.
+TERMINOS = {"version": "1.1", "fecha": "29/11/2026"}
+PRIVACIDAD = {"version": "1.1", "fecha": "29/11/2026"}
 VERSION = f"T{TERMINOS['version']}-P{PRIVACIDAD['version']}"
 
 # Pantallas que se pueden abrir aunque todavía no se acepten los términos

@@ -1,3 +1,4 @@
+{# Mismo texto que static/docs (versión de legal.py). Si cambias el texto, sube la versión en app/modulos/legal.py. #}
 {% extends "base.html" %}
 {% block titulo %}Aviso de privacidad{% endblock %}
 {% block clase_publica %}documento{% endblock %}
@@ -16,47 +17,51 @@
   <h2>2. Qué datos personales recabamos</h2>
   <div class="tabla-scroll"><table class="tabla">
     <tr><th>Categoría</th><th>Datos</th><th>Para qué se usan</th></tr>
-    <tr><td><b>Datos de tu cuenta</b></td><td>Nombre completo, nombre de usuario, contraseña (se guarda cifrada, nunca en texto plano), rol (Empleado, Supervisor o Administrador), sucursal asignada y estado de la cuenta (activa o desactivada).</td><td>Identificarte, permitirte entrar y mostrarte solo lo que te corresponde.</td></tr>
-    <tr><td><b>Actividad en el sistema</b></td><td>Qué usuario hizo cada alta, modificación o movimiento (lotes, consumos, mermas, descuentos, donaciones, alertas), con fecha y hora, y los comentarios que escribes al atender alertas o registrar mermas.</td><td>Llevar la bitácora de auditoría y la trazabilidad de cada lote.</td></tr>
-    <tr><td><b>Datos técnicos</b></td><td>Datos de sesión necesarios para mantenerla abierta y cerrarla tras 15 minutos de inactividad, y registros técnicos de funcionamiento y errores.</td><td>Seguridad del sistema y corrección de fallas.</td></tr>
+    <tr><td><b>Datos de tu cuenta</b></td><td>Nombre completo, nombre de usuario, contraseña (se guarda cifrada, nunca en texto plano), rol (Empleado, Supervisor o Administrador), sucursal asignada, estado de la cuenta (activa o desactivada) e intentos fallidos de inicio de sesión.</td><td>Identificarte, permitirte entrar, bloquear el acceso tras varios intentos fallidos y mostrarte solo lo que te corresponde.</td></tr>
+    <tr><td><b>Actividad en el sistema</b></td><td>Qué usuario hizo cada entrada, salida, merma, ajuste, cancelación, descuento, donación, atención de alerta o cambio de permisos, con fecha y hora; los motivos y comentarios que escribes; los intentos de usar funciones que tu rol no permite, y si la operación se hizo desde el programa de escritorio o desde el navegador.</td><td>Llevar la bitácora de auditoría, el historial de movimientos y la trazabilidad de cada lote.</td></tr>
+    <tr><td><b>Aceptación de estos documentos</b></td><td>Versión de los términos y de este aviso que aceptaste, fecha y hora, y si fue desde el programa de escritorio o desde el navegador.</td><td>Demostrar que los aceptaste y pedirte aceptarlos otra vez si cambian.</td></tr>
+    <tr><td><b>Datos técnicos</b></td><td>Datos de sesión necesarios para mantenerla abierta y cerrarla tras 15 minutos de inactividad; registros técnicos de funcionamiento y errores, y tu preferencia de modo claro u oscuro, que se guarda solo en tu equipo.</td><td>Seguridad del sistema, corrección de fallas y comodidad de uso.</td></tr>
   </table></div>
   <p>No recabamos datos personales sensibles, datos financieros o patrimoniales, ubicación, imágenes, contactos ni documentos de identificación.</p>
-  <p>Los datos de operación (lotes, existencias, proveedores, temperaturas y alertas) pertenecen al negocio y no son datos personales de las personas usuarias.</p>
+  <p>Los datos de operación (lotes, existencias, movimientos, proveedores, temperaturas y alertas) pertenecen al negocio y no son datos personales de las personas usuarias.</p>
 
   <h2>3. Para qué usamos tus datos</h2>
   <p><b>Finalidades necesarias</b> (sin ellas no podemos darte acceso a la aplicación):</p>
   <ul>
     <li>Verificar tu identidad y permitirte iniciar sesión.</li>
+    <li>Bloquear temporalmente el acceso tras 3 intentos fallidos seguidos.</li>
     <li>Aplicar los permisos de tu rol y de tu sucursal.</li>
     <li>Registrar quién realizó cada movimiento, para la trazabilidad y la auditoría.</li>
-    <li>Atender alertas, generar reportes y administrar usuarios y sucursales.</li>
+    <li>Guardar tu aceptación de los términos y de este aviso.</li>
+    <li>Atender alertas, generar reportes y administrar usuarios, sucursales y permisos.</li>
     <li>Mantener la seguridad del sistema y diagnosticar errores.</li>
   </ul>
   <p><b>Finalidades adicionales:</b> no usamos tus datos para publicidad, mercadotecnia ni perfiles comerciales. Los datos de prueba pueden mostrarse a la docente para evaluar el proyecto.</p>
 
   <h2>4. Con quién compartimos tus datos</h2>
-  <p>No vendemos, rentamos ni transferimos tus datos personales a terceros. Dentro de la aplicación, el acceso depende del rol: cada supervisor y empleado ve solo la información de su sucursal y el administrador puede ver todas.</p>
+  <p>No vendemos, rentamos ni transferimos tus datos personales a terceros. Dentro de la aplicación, el acceso depende del rol: cada supervisor y empleado ve solo la información de su sucursal y el administrador puede ver todas. Según los permisos de su rol, un empleado puede ver solo los movimientos que él registró. La bitácora completa solo la consulta el administrador.</p>
   <p>La base de datos se aloja en un servicio de nube de un proveedor de infraestructura (<mark class="pendiente">[confirma el proveedor, por ejemplo Aiven]</mark>), que solo la almacena por cuenta del responsable y mantiene una conexión cifrada con la aplicación.</p>
 
   <h2>5. Cómo protegemos tus datos</h2>
   <ul>
     <li>Las contraseñas se almacenan cifradas.</li>
-    <li>Control de acceso por rol y por sucursal.</li>
+    <li>El acceso se bloquea 5 minutos tras 3 intentos fallidos seguidos de inicio de sesión.</li>
+    <li>Control de acceso por rol y por sucursal, revisado en cada pantalla y en cada acción; los intentos no permitidos quedan registrados.</li>
     <li>Cierre automático de sesión por inactividad.</li>
     <li>Conexión cifrada con la base de datos; HTTPS en demostraciones fuera de la red local.</li>
-    <li>Bitácora de cambios con usuario, fecha y hora.</li>
+    <li>Bitácora de cambios con usuario, fecha, hora y origen, que nadie puede editar ni borrar desde la aplicación.</li>
     <li>Respaldos periódicos de la base de datos.</li>
   </ul>
 
   <h2>6. Tus derechos (ARCO)</h2>
   <p>Puedes acceder a tus datos, rectificarlos si son inexactos, solicitar su cancelación y oponerte a su tratamiento, así como revocar el consentimiento que nos diste. Para ejercer estos derechos, envía una solicitud a <mark class="pendiente">[correo del equipo]</mark> con tu nombre completo, tu usuario, una descripción clara de lo que solicitas y una copia de tu identificación. Te responderemos en los plazos que marca la ley.</p>
-  <p>Si tu cuenta se desactiva, tu historial de movimientos puede conservarse, de forma bloqueada, mientras sea necesario para la trazabilidad y la auditoría del sistema.</p>
+  <p>Si tu cuenta se desactiva, tu historial de movimientos puede conservarse, de forma bloqueada, mientras sea necesario para la trazabilidad y la auditoría del sistema. Los movimientos no se borran: si un dato de operación está mal, se corrige con una cancelación o un ajuste.</p>
 
   <h2>7. Cuánto tiempo conservamos tus datos</h2>
   <p>Mientras tu cuenta esté activa y durante el tiempo que dure el proyecto y su evaluación académica (<mark class="pendiente">[confirma el plazo]</mark>). Después, los datos se eliminan o se anonimizan.</p>
 
   <h2>8. Cambios a este aviso</h2>
-  <p>Si este aviso cambia, publicaremos la nueva versión dentro de la aplicación y actualizaremos la fecha de la parte superior.</p>
+  <p>Si este aviso cambia, publicaremos la nueva versión dentro de la aplicación, actualizaremos la fecha de la parte superior y te pediremos aceptarla de nuevo al iniciar sesión.</p>
 
   <h2>9. Autoridad</h2>
   <p>Si consideras que tu derecho a la protección de datos personales ha sido vulnerado, puedes acudir ante la Secretaría Anticorrupción y Buen Gobierno, que es la autoridad en materia de protección de datos personales en posesión de particulares.</p>

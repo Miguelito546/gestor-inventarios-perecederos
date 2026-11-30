@@ -1,3 +1,4 @@
+{# Mismo texto que static/docs (versión de legal.py). Si cambias el texto, sube la versión en app/modulos/legal.py. #}
 {% extends "base.html" %}
 {% block titulo %}Términos y condiciones{% endblock %}
 {% block clase_publica %}documento{% endblock %}
@@ -11,28 +12,32 @@
   <div class="aviso info"><div><b>Prototipo académico.</b> Esta aplicación fue desarrollada por el Equipo 1 como proyecto escolar del Instituto Tecnológico de Villahermosa. Funciona con datos ficticios y temperaturas simuladas, y no está conectada a los sistemas de ninguna empresa real.</div></div>
 
   <h2>1. Aceptación</h2>
-  <p>Al iniciar sesión y usar la aplicación aceptas estos términos y el <a href="{{ url_for('legal.privacidad') }}">Aviso de privacidad</a>. Si no estás de acuerdo, no uses la aplicación.</p>
+  <p>La primera vez que inicias sesión, la aplicación te muestra un resumen de estos términos y del <a href="{{ url_for('legal.privacidad') }}">Aviso de privacidad</a>. Para continuar debes marcar la casilla «He leído y acepto el aviso de privacidad y los términos y condiciones» y elegir <b>Aceptar y continuar</b>. Si no aceptas, se cierra tu sesión y no puedes usar la aplicación.</p>
+  <p>La aplicación guarda quién aceptó, qué versión, la fecha y la hora, y si fue desde el programa de escritorio o desde el navegador. Puedes volver a leer estos documentos cuando quieras en <b>Ayuda › Manual y avisos</b>.</p>
 
   <h2>2. Qué es la aplicación</h2>
-  <p>El Gestor Inteligente de Inventarios Perecederos permite registrar insumos y lotes, vigilar fechas de caducidad y temperaturas, generar alertas, rastrear lotes, sugerir descuentos o donaciones y consultar reportes en las sucursales de un caso de estudio simulado (KFC, Villahermosa, Tabasco).</p>
+  <p>El <b>Gestor Inteligente de Inventarios Perecederos</b> permite registrar insumos y lotes, llevar el control de todo lo que entra y sale del inventario, vigilar fechas de caducidad y temperaturas, generar alertas, rastrear lotes, sugerir descuentos o donaciones y consultar reportes en las sucursales de un caso de estudio simulado (KFC, Villahermosa, Tabasco).</p>
 
   <h2>3. Tu cuenta</h2>
   <ul>
     <li>Tu usuario y contraseña son personales. No los compartas ni los prestes.</li>
-    <li>Eres responsable de lo que se haga con tu cuenta. Cada movimiento queda registrado con tu usuario, fecha y hora.</li>
+    <li>Eres responsable de lo que se haga con tu cuenta. Cada entrada, salida, merma, ajuste o cancelación queda registrada a nombre de la persona con la sesión iniciada, con fecha y hora, y no se puede registrar a nombre de otra persona.</li>
+    <li>Tras 3 intentos fallidos seguidos de inicio de sesión, el acceso se bloquea 5 minutos. Los intentos y los bloqueos quedan en la bitácora.</li>
     <li>Si crees que alguien más conoce tu contraseña, avisa al administrador para que la restablezca.</li>
     <li>La sesión se cierra sola tras 15 minutos sin actividad.</li>
     <li>El administrador puede desactivar una cuenta; su historial se conserva.</li>
   </ul>
 
   <h2>4. Permisos de usuario por rol</h2>
-  <p>Cada cuenta tiene un rol y una sucursal. Solo puedes hacer lo que tu rol permite y ver los datos de tu sucursal.</p>
+  <p>Cada cuenta tiene un rol y una sucursal. Solo puedes hacer lo que tu rol permite y ver los datos de tu sucursal; el administrador ve todas.</p>
+  <p>El administrador decide qué pueden hacer el Empleado y el Supervisor en <b>Administración › Permisos por rol</b> y lo comprueba en <b>Validar permisos</b>. La tabla muestra los permisos iniciales. Los que tienes vigentes aparecen en la pantalla de Inicio, en «Lo que puedes hacer como…».</p>
   <div class="tabla-scroll"><table class="tabla">
-    <tr><th>Rol</th><th>Qué puede hacer</th><th>Qué no puede hacer</th></tr>
-    <tr><td><b>Empleado de sucursal</b></td><td>Consultar inventario, temperaturas y alertas de su sucursal; registrar lotes, consumos y mermas.</td><td>Registrar insumos, cambiar el estado de las alertas, autorizar descuentos o donaciones, ver otras sucursales, gestionar usuarios.</td></tr>
-    <tr><td><b>Supervisor</b></td><td>Todo lo del empleado; registrar insumos; reconocer, atender y cerrar alertas; liberar o dar de baja lotes retenidos; autorizar descuentos y donaciones; consultar trazabilidad y reportes de su sucursal.</td><td>Ver otras sucursales, gestionar usuarios, sucursales o umbrales.</td></tr>
-    <tr><td><b>Administrador</b></td><td>Gestionar usuarios, roles, sucursales, equipos y umbrales; consultar trazabilidad y reportes de todas las sucursales.</td><td>Operar el inventario diario de una sucursal.</td></tr>
+    <tr><th>Rol</th><th>Qué puede hacer (permisos iniciales)</th><th>Qué no puede hacer</th></tr>
+    <tr><td><b>Empleado de sucursal</b></td><td>Consultar inventario, temperaturas y alertas de su sucursal; registrar entradas de producto (lotes), salidas (consumos) y mermas; ver los movimientos que él mismo registró.</td><td>Ver los movimientos de otras personas, hacer ajustes por conteo físico, cancelar movimientos, atender alertas, autorizar descuentos o donaciones, consultar trazabilidad o reportes, editar catálogos, usar el simulador, ver otras sucursales y administrar el sistema.</td></tr>
+    <tr><td><b>Supervisor</b></td><td>Todo lo del empleado; ver los movimientos de todas las personas de su sucursal; hacer ajustes por conteo físico y cancelar movimientos, con motivo; reconocer, atender y cerrar alertas, y liberar o dar de baja lotes retenidos; autorizar descuentos y donaciones; consultar trazabilidad y reportes de su sucursal; editar catálogos y usar el simulador IoT.</td><td>Ver otras sucursales; gestionar usuarios, sucursales, umbrales o permisos; consultar la bitácora completa.</td></tr>
+    <tr><td><b>Administrador</b></td><td>Todas las funciones anteriores, en todas las sucursales; gestionar usuarios, sucursales, equipos y umbrales; cambiar los permisos por rol y validarlos; consultar la bitácora y reiniciar los datos de demostración.</td><td>Borrar movimientos o registros de la bitácora: nadie puede hacerlo. Los errores se corrigen con una cancelación o un ajuste.</td></tr>
   </table></div>
+  <p>La gestión de usuarios, de permisos y de la bitácora es solo del administrador y no se puede delegar a otro rol. Si intentas algo que tu rol no permite, la aplicación te avisa y el intento queda en la bitácora como «Acceso denegado».</p>
 
   <h2>5. Permisos del dispositivo</h2>
   <p>La aplicación solo necesita lo siguiente para funcionar:</p>
@@ -41,6 +46,7 @@
     <tr><td>Acceso a internet / red</td><td>Comunicarse con la base de datos compartida en la nube. Es indispensable.</td></tr>
     <tr><td>Red local (firewall de Windows)</td><td>Opcional: permite abrir la aplicación desde un celular u otra computadora de la misma red Wi-Fi.</td></tr>
     <tr><td>Archivos de la carpeta del programa</td><td>Leer su configuración (conexion.ini) y escribir su registro de errores (gestor.log).</td></tr>
+    <tr><td>Guardar los archivos que tú eliges</td><td>Solo cuando descargas un reporte, un CSV o un documento PDF: el programa abre el cuadro «Guardar como» y escribe el archivo en la carpeta que elijas.</td></tr>
   </table></div>
   <p>La aplicación no solicita ni usa la cámara, el micrófono, la ubicación, los contactos, los mensajes ni otros archivos de tu dispositivo.</p>
 
@@ -48,10 +54,10 @@
   <p>Al usar la aplicación te comprometes a no:</p>
   <ul>
     <li>Capturar datos personales reales o información real o confidencial de una empresa.</li>
-    <li>Intentar entrar a cuentas ajenas ni ver datos de una sucursal que no te corresponde.</li>
-    <li>Alterar o falsear registros de lotes, temperaturas, mermas o alertas.</li>
+    <li>Usar la cuenta de otra persona, intentar entrar a cuentas ajenas o ver datos de una sucursal que no te corresponde.</li>
+    <li>Alterar o falsear registros de lotes, movimientos, temperaturas, mermas o alertas.</li>
     <li>Manipular el simulador de temperaturas para ocultar o provocar alertas fuera de las pruebas.</li>
-    <li>Desactivar o eludir las medidas de seguridad, ni copiar, modificar o descompilar la aplicación.</li>
+    <li>Desactivar o eludir las medidas de seguridad o los permisos de tu rol, ni copiar, modificar o descompilar la aplicación.</li>
     <li>Usar la aplicación para fines ilegales o distintos a los del proyecto.</li>
   </ul>
 
@@ -59,14 +65,15 @@
   <ul>
     <li>Los datos de la aplicación son ficticios y se usan para pruebas y demostración.</li>
     <li>Las temperaturas son simuladas. Las alertas, los estados de los lotes, los descuentos y las donaciones sugeridas son una ayuda para decidir; no sustituyen el criterio del personal ni los controles sanitarios reales (por ejemplo, los de la NOM-251-SSA1-2009).</li>
-    <li>Los descuentos y donaciones solo se aplican cuando un supervisor los autoriza.</li>
+    <li>Los descuentos y las donaciones solo se aplican cuando los autoriza una persona con ese permiso (al inicio, el supervisor o el administrador).</li>
+    <li>Ningún movimiento se borra. Un error de captura se corrige cancelando el movimiento o con un ajuste por conteo físico; los dos quedan con su motivo y su responsable.</li>
   </ul>
 
   <h2>8. Disponibilidad</h2>
   <p>Al ser un prototipo, la aplicación puede tener errores, interrupciones o cambios sin previo aviso. Se busca que esté disponible durante las sesiones de prueba y demostración, pero no se garantiza un servicio continuo.</p>
 
   <h2>9. Propiedad intelectual</h2>
-  <p>El código y los documentos del proyecto son obra del Equipo 1. La aplicación usa software libre (como Python, Flask, MariaDB o MySQL y Bootstrap) bajo sus propias licencias. Las marcas mencionadas, como KFC, pertenecen a sus titulares y se mencionan solo como caso de estudio académico simulado, sin relación comercial ni autorización de la marca.</p>
+  <p>El código y los documentos del proyecto son obra del Equipo 1. La aplicación usa software libre bajo sus propias licencias: Python, Flask, PyMySQL, fpdf2, Chart.js, pywebview y PyInstaller, con una base de datos MariaDB, MySQL o TiDB. Las marcas mencionadas, como KFC, pertenecen a sus titulares y se mencionan solo como caso de estudio académico simulado, sin relación comercial ni autorización de la marca.</p>
 
   <h2>10. Limitación de responsabilidad</h2>
   <p>La aplicación se ofrece “tal como está”, con fines académicos. El Equipo 1 y el Instituto Tecnológico de Villahermosa no se hacen responsables de decisiones, pérdidas o daños derivados de usar la aplicación con datos o fines distintos a los de este proyecto.</p>
@@ -75,7 +82,7 @@
   <p>Podemos suspender o desactivar una cuenta que incumpla estos términos o ponga en riesgo la seguridad del sistema.</p>
 
   <h2>12. Cambios a estos términos</h2>
-  <p>Podemos actualizar estos términos. La versión vigente estará dentro de la aplicación, con su fecha de actualización. Si sigues usando la aplicación después de un cambio, se entiende que lo aceptas.</p>
+  <p>Podemos actualizar estos términos. La versión vigente estará dentro de la aplicación, con su número y su fecha de actualización. Cuando cambie la versión, la aplicación te pedirá aceptarla de nuevo al iniciar sesión; si no la aceptas, no podrás seguir usándola.</p>
 
   <h2>13. Ley aplicable</h2>
   <p>Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Para cualquier controversia, las partes se someten a los tribunales competentes de Villahermosa, Tabasco, México.</p>
