@@ -14,7 +14,7 @@
 --     Plaza Galerías (las que tienen usuarios). Las dos tienen productos, lotes en
 --     todos los estados, lecturas, alertas, descuentos, donaciones y movimientos.
 --     Las otras 6 quedan registradas pero inactivas (el admin puede activarlas).
---   * [v5] "Universidad" se reemplazó por "Las Américas": se confundía con
+--   * [v5] "Universidad" se reemplazó por "Cárdenas": se confundía con
 --     Ciudad Industrial.
 -- ============================================================================
 
@@ -29,7 +29,7 @@ SET @hoy = CURDATE();
 --    [v5] Las sucursales 3 a 8 quedan registradas pero INACTIVAS: no generan
 --    lecturas ni alertas. El administrador las activa en "Sucursales y umbrales".
 --    [v5] La 8 era "Universidad" y se confundía con Ciudad Industrial: ahora es
---    "Las Américas" (mismo id, así no se rompe ninguna referencia).
+--    "Cárdenas" (mismo id, así no se rompe ninguna referencia).
 -- ----------------------------------------------------------------------------
 INSERT INTO `sucursales` (`id_sucursal`, `nombre`, `direccion`, `telefono`, `activa`) VALUES
 (1, 'KFC Sucursal Centro Villahermosa', 'Av. 27 de Febrero #102, Centro, Villahermosa, Tabasco', '9933123456', 1),
@@ -39,7 +39,7 @@ INSERT INTO `sucursales` (`id_sucursal`, `nombre`, `direccion`, `telefono`, `act
 (5, 'KFC Sucursal Tabasco 2000', 'Paseo Tabasco, Tabasco 2000, Villahermosa, Tabasco', '9933002233', 0),
 (6, 'KFC Sucursal Deportiva', 'Av. Méndez, Col. Atasta, Villahermosa, Tabasco', '9933003344', 0),
 (7, 'KFC Sucursal Altabrisa', 'Periférico Carlos Pellicer Cámara, Villahermosa, Tabasco', '9933004455', 0),
-(8, 'KFC Sucursal Las Américas', 'Fracc. Las Américas, Villahermosa, Tabasco', '9933005566', 0);
+(8, 'KFC Sucursal Cárdenas', 'Cárdenas, Tabasco', '9373005566', 0);
 
 -- Configuración de umbrales (valores confirmados por el equipo)
 INSERT INTO `configuracion_umbrales` (`id_sucursal`, `dias_anticipacion_caducidad`, `tiempo_tolerado_temp_min`, `pct_descuento_nivel_1`, `pct_descuento_nivel_2`, `horas_min_donacion`, `minutos_sin_senal`)
