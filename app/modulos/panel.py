@@ -4,7 +4,7 @@ import logging
 
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
-from .. import permisos
+from .. import ia, permisos
 from ..bd import bd
 from ..permisos import puede
 from ..seguridad import es_admin, requiere_sesion, sucursal_actual, usuario
@@ -84,7 +84,12 @@ def inicio():
         "ORDER BY m.fecha_movimiento DESC, m.id_movimiento DESC LIMIT 6", (usuario()["id_usuario"],))
     # «Lo que puedes hacer»: la misma lista que decide el Administrador en Permisos por rol.
     puedes = [{"texto": texto, "ayuda": ayuda, "ok": puede(clave)} for clave, _g, texto, ayuda, _d in permisos.CATALOGO]
-    return render_template("panel.html", estados=estados, alertas=alertas, equipos=equipos,
+    try:
+        resumen_ia = ia.resumen_dia(base, suc) if suc else None
+    except Exception:  # noqa: BLE001  el resumen nunca debe impedir abrir el inicio
+        log.exception("No se pudo generar el resumen del día")
+        resumen_ia = None
+    return render_template("panel.html", resumen_ia=resumen_ia, estados=estados, alertas=alertas, equipos=equipos,
                            proximos=proximos, pendientes_desc=pendientes_desc, resumen=resumen,
                            movimientos_hoy=hoy, puedes=puedes, hora=base.ahora().hour)
 

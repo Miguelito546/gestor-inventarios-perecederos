@@ -1,0 +1,8 @@
+<section class="tarjeta resumen-ia" aria-labelledby="t-resumen-ia">
+  <div class="titulo-seccion"><h2 id="t-resumen-ia"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{{ iconos['ia']|safe }}</svg> Resumen del día <span class="etiqueta azul">IA</span></h2>
+    {% if puede('ia.prediccion') and not en_prediccion %}<a href="{{ url_for('prediccion.ver') }}">Ver predicción</a>{% endif %}</div>
+  <ul class="frases-ia">
+    {% for color, texto in resumen.frases %}<li class="{{ color }}">{{ texto }}</li>{% endfor %}
+  </ul>
+  <p class="tenue nota">Lo redacta el sistema con el pronóstico de consumo de las últimas 4 semanas, las caducidades y las alertas. Se actualiza cada vez que abres esta pantalla.</p>
+</section>

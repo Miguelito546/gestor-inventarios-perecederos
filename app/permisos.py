@@ -40,6 +40,8 @@ CATALOGO = [
      {"Empleado": False, "Supervisor": True}),
     ("trazabilidad.ver", "Supervisión", "Consultar trazabilidad", "Buscar lotes y productos afectados",
      {"Empleado": False, "Supervisor": True}),
+    ("ia.prediccion", "Supervisión", "Ver predicción con IA", "Consumo esperado, merma esperada y pedido sugerido",
+     {"Empleado": False, "Supervisor": True}),
     ("reportes.generar", "Supervisión", "Generar reportes", "PDF y CSV",
      {"Empleado": False, "Supervisor": True}),
     ("catalogos.editar", "Supervisión", "Editar catálogos", "Insumos, proveedores y bancos de alimentos",
