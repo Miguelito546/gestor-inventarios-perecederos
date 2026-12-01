@@ -205,6 +205,7 @@ CREATE TABLE IF NOT EXISTS `aceptaciones_legales` (
 """
 
 TIPOS_MOVIMIENTO = "ENUM('Consumo', 'Merma', 'Ajuste_Descuento', 'Donacion', 'Entrada', 'Ajuste', 'Cancelacion')"
+TIPOS_ALERTA = "ENUM('Caducidad', 'Cadena_de_frio', 'Sin_senal', 'Prediccion_frio')"
 OPERACIONES_BITACORA = "ENUM('INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'LOGIN_FALLIDO', 'BLOQUEO', 'DENEGADO')"
 
 
@@ -259,6 +260,9 @@ def migrar_estructura():
                           "WHERE NOT EXISTS (SELECT 1 FROM movimientos_inventario m WHERE m.id_lote = l.id_lote "
                           "AND m.tipo_movimiento = 'Entrada')", (admin,))
             log.info("Estructura actualizada a la versión 4 (permisos por rol y responsable de cada movimiento)")
+        # [v5] Aviso preventivo de falla de frío generado por la IA (app/ia.py)
+        if "Prediccion_frio" not in (_tipo_columna(c, "alertas", "tipo_alerta") or ""):
+            c.execute(f"ALTER TABLE alertas MODIFY tipo_alerta {TIPOS_ALERTA} NOT NULL")
         # [v5] "Universidad" se confundía con "Ciudad Industrial": la sucursal 8 pasa a ser
         # "Cárdenas". Se cambia solo el nombre y la dirección (mismo id), así que
         # usuarios, equipos, lotes y alertas que la usen siguen apuntando a ella.

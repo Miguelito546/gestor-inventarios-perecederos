@@ -17,7 +17,7 @@ log = logging.getLogger("simulador")
 # Los modos ("normal" | "falla" | "sin_senal") se guardan en la tabla simulador_modos para que
 # cualquier computadora conectada a la base compartida pueda cambiarlos.
 _temperaturas = {}
-MODOS = ("normal", "falla", "sin_senal")
+MODOS = ("normal", "calentando", "falla", "sin_senal")
 
 
 def leer_modos(base):
@@ -41,7 +41,12 @@ def _siguiente(equipo, modo):
     else:
         objetivo = maximo - 2.5  # congelador: unos grados por debajo del máximo (−20.5 °C)
     actual = _temperaturas.get(equipo["id_equipo"], objetivo)
-    if modo == "falla":
+    if modo == "calentando":
+        # Falla que empieza poco a poco (puerta mal cerrada): sube unos 0.14 °C por minuto.
+        # Sirve para ver cómo la IA avisa ANTES de que la temperatura salga de rango.
+        actual = max(actual, objetivo) + random.uniform(0.05, 0.09) * cfg.SIMULADOR_INTERVALO_SEG / 30
+        actual = min(actual, maximo + 8)
+    elif modo == "falla":
         actual = max(actual, maximo + 1.0) + random.uniform(0.2, 0.6)  # sube por encima del rango
         actual = min(actual, maximo + 8)
     else:

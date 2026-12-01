@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Predicción (IA){% endblock %}
+{% block contenido %}
+<h1>Predicción con inteligencia artificial <span class="codigo-rf">RF-004</span></h1>
+<p>El sistema aprende de los consumos de las <b>últimas 4 semanas</b> (cuánto se usa en promedio y qué días se usa más)
+  y simula, siguiendo FEFO, qué parte de cada lote se alcanzará a usar antes de vencer. Funciona sin internet.</p>
+
+{% set en_prediccion = true %}
+{% include "_resumen_ia.html" %}
+
+<section class="tarjeta">
+  <h2>Consumo esperado y pedido sugerido</h2>
+  {% if not insumos %}{{ vacio("Todavía no hay consumos registrados en las últimas 4 semanas para pronosticar.") }}{% else %}
+  <div class="tabla-scroll"><table class="tabla">
+    <tr><th>Insumo</th><th>Promedio diario</th>{% for d in dias %}<th>{{ d }}</th>{% endfor %}<th>Existencia útil</th><th>Alcanza para</th><th>Merma esperada</th><th>Pedido sugerido</th><th>Acierto del modelo</th></tr>
+    {% for x in insumos %}
+    <tr><td><b>{{ x.insumo or '—' }}</b><br><small class="tenue">Más uso: {{ x.dia_fuerte }} (×{{ '%.1f'|format(x.factor_fuerte) }})</small></td>
+      <td>{{ '%.1f'|format(x.promedio) }} {{ x.unidad or '' }}</td>
+      {% for v in x.por_dia[1:8] %}<td>{{ '%.1f'|format(v) }}</td>{% endfor %}
+      <td>{{ '%.1f'|format(x.existencia_util) }} {{ x.unidad or '' }}</td>
+      <td>{{ '%.1f'|format(x.dias_cobertura) ~ ' días' if x.dias_cobertura is not none else '—' }}</td>
+      <td class="{{ 'texto-rojo' if x.merma_esperada > 0 }}">{{ '%.1f'|format(x.merma_esperada) }} {{ x.unidad or '' }}</td>
+      <td>{% if x.pedido %}<b>{{ x.pedido }} {{ x.unidad or '' }}</b>{% else %}<span class="tenue">No hace falta</span>{% endif %}</td>
+      <td>{{ '%.0f'|format(x.precision * 100) ~ ' %' if x.precision is not none else '—' }}<br><small class="tenue">{{ x.dias_datos }} días de datos</small></td></tr>
+    {% endfor %}
+  </table></div>
+  <p class="tenue nota">El pedido cubre 1 día de entrega más 3 días de uso, con 10 % de margen, y descuenta lo que ya hay y se alcanzará a usar. «Acierto del modelo»: qué tan cerca estuvo el pronóstico del consumo real en los últimos 7 días.</p>
+  {% endif %}
+</section>
+
+<section class="tarjeta">
+  <h2>Riesgo de merma por lote</h2>
+  <div class="tabla-scroll"><table class="tabla">
+    <tr><th>Lote</th><th>Insumo</th><th>Existencia</th><th>Caducidad</th><th>Se termina (estimado)</th><th>Sobrará al vencer</th><th>Riesgo</th></tr>
+    {% for l in lotes %}
+    <tr><td><a href="{{ url_for('trazabilidad.lote', id_lote=l.id_lote) }}">{{ l.codigo_lote }}</a><br><span class="etiqueta {{ l.estado_lote|clase_estado }}">{{ l.estado_lote }}</span></td>
+      <td>{{ l.insumo }}<br><small class="tenue">{{ l.nombre_equipo }}</small></td>
+      <td>{{ l.cantidad_actual|num(1) }} {{ l.unidad_medida }}</td>
+      <td>{{ l.fecha_caducidad|fecha }}</td>
+      <td>{{ l.se_acaba|fecha if l.se_acaba else ('—' if l.merma is none else 'No se termina antes de vencer') }}</td>
+      <td class="{{ 'texto-rojo' if l.merma }}">{{ (l.merma|num(1) ~ ' ' ~ l.unidad_medida) if l.merma is not none else '—' }}</td>
+      <td><span class="riesgo r-{{ l.riesgo|lower|replace(' ', '-') }}">{{ l.riesgo }}</span></td></tr>
+    {% else %}<tr><td colspan="7">{{ vacio("No hay lotes con existencia.") }}</td></tr>{% endfor %}
+  </table></div>
+  <p class="tenue nota">Bajo: se usará casi todo. Medio: sobrará menos del 40 %. Alto: sobrará más del 40 % o ya venció. Lo retenido se calcula como si se liberara.</p>
+</section>
+
+<section class="tarjeta">
+  <h2>Tendencia de temperatura (detección temprana)</h2>
+  <p class="tenue">La IA revisa las lecturas de los últimos {{ ia.VENTANA_TENDENCIA_MIN }} min de cada equipo. Si la temperatura sigue en rango pero va a salir en {{ ia.AVISO_ANTES_MIN }} min o menos, crea la alerta <b>Riesgo de falla de frío (IA)</b>.</p>
+  <table class="tabla">
+    <tr><th>Equipo</th><th>Última lectura</th><th>Rango</th><th>Tendencia</th><th>Diagnóstico</th></tr>
+    {% for t in tendencias %}
+    <tr><td>{{ t.equipo.nombre_equipo }}</td>
+      <td>{{ '%.1f'|format(t.ultima) ~ ' °C' if t.ultima is not none else '—' }}</td>
+      <td>{{ t.equipo.temp_min_permitida|num(1) }} a {{ t.equipo.temp_max_permitida|num(1) }} °C</td>
+      <td>{{ ('%+.1f'|format(t.pendiente) ~ ' °C/h') if t.pendiente is not none else 'Pocas lecturas' }}</td>
+      <td>{% if t.riesgo %}<span class="etiqueta naranja">Saldrá de rango en ~{{ t.riesgo.minutos }} min</span>
+          {% elif t.ultima is not none and (t.ultima > t.equipo.temp_max_permitida or t.ultima < t.equipo.temp_min_permitida) %}<span class="etiqueta rojo">Fuera de rango</span>
+          {% else %}<span class="etiqueta verde">Estable</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

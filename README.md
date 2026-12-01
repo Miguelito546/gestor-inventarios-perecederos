@@ -145,6 +145,10 @@ Desde el celular (misma red Wi-Fi, con el .exe abierto en una PC): abre `http://
 8. **RF-016**: *Reportes* en pantalla, PDF y CSV.
 9. **RF-017 y RF-018**: como `admin`, en *Usuarios* y *Sucursales y umbrales*. En *Permisos por rol* cambia un permiso y comprueba en *Validar permisos* que todo coincide. Revisa también la *Bitácora* (RNF-011): quién hizo qué, cuándo y desde dónde.
 10. **RNF-004**: entra como `supervisor2`; solo ve Plaza Galerías.
+11. **Inteligencia artificial** (sin internet ni pagos, en `app/ia.py`):
+    - *Inicio → Resumen del día*: el sistema redacta lo más importante de la sucursal (alertas, qué registrar como merma, qué descontar o donar y el pedido sugerido).
+    - *Predicción (IA)*: consumo esperado de los próximos 7 días (aprende de 4 semanas y de qué días se usa más), cuánto sobrará de cada lote al vencer, riesgo de merma y pedido sugerido, con el porcentaje de acierto del modelo.
+    - *Simulador IoT → Subida lenta (IA)* en un refrigerador: la temperatura sube poco a poco y la IA crea la alerta **Riesgo de falla de frío (IA)** unos minutos *antes* de que salga de rango. En Centro ya hay una de ejemplo.
 
 ---
 
@@ -155,6 +159,7 @@ Desde el celular (misma red Wi-Fi, con el .exe abierto en una PC): abre `http://
 | RF-001 Iniciar sesión, cierre por inactividad (15 min) | `app/modulos/auth.py`, `app/__init__.py` |
 | RF-002, RF-005, RF-006, RF-007 | `app/modulos/inventario.py` (módulo Inventario) |
 | RF-003, RF-004, RF-010, RF-011, RF-014 (procesos automáticos cada 30 s) | `app/motor.py` |
+| Inteligencia artificial: pronóstico de consumo, riesgo de merma, pedido sugerido, aviso preventivo de frío y resumen del día | `app/ia.py`, `app/modulos/prediccion.py` |
 | RF-008, RF-009 | `app/modulos/monitoreo.py` (módulo Monitoreo), `app/simulador.py` |
 | RF-012 | `app/modulos/alertas.py` (módulo Alertas) |
 | RF-013 | `app/modulos/trazabilidad.py` (módulo Trazabilidad) |

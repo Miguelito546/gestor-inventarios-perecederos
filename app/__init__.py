@@ -18,7 +18,7 @@ from .seguridad import sucursal_actual
 ESTADO_CLASE = {"Fresco": "verde", "Próximo a vencer": "amarillo", "Vencido": "rojo", "Retenido": "morado"}
 SEVERIDAD_CLASE = {"Critica": "rojo", "Alta": "naranja", "Media": "amarillo"}
 NOMBRES = {
-    "Cadena_de_frio": "Cadena de frío", "Sin_senal": "Sin señal", "En_atencion": "En atención",
+    "Cadena_de_frio": "Cadena de frío", "Sin_senal": "Sin señal", "Prediccion_frio": "Riesgo de falla de frío (IA)", "En_atencion": "En atención",
     "Critica": "Crítica", "Ajuste_Descuento": "Descuento", "Donacion": "Donación",
     "refrigeracion": "Refrigeración", "congelacion": "Congelación", "Cancelacion": "Cancelación",
     "alerta_temperatura": "Alerta de temperatura", "fuera_de_servicio": "Fuera de servicio", "normal": "Normal",
@@ -209,8 +209,8 @@ def crear_app():
         return redirect(url_for("panel.inicio"))
 
     from .modulos import (auth, panel, inventario, movimientos, monitoreo, alertas, trazabilidad,
-                          aprovechamiento, reportes, administracion, legal)
+                          aprovechamiento, reportes, administracion, legal, prediccion)
     for modulo in (auth, panel, inventario, movimientos, monitoreo, alertas, trazabilidad,
-                   aprovechamiento, reportes, administracion, legal):
+                   aprovechamiento, reportes, administracion, legal, prediccion):
         app.register_blueprint(modulo.bp)
     return app

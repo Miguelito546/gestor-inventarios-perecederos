@@ -155,6 +155,45 @@ INSERT INTO `historial_estados_lote` (`id_lote`, `estado_anterior`, `estado_nuev
 --    Los lotes 7 y 16 (ya agotados) dan el consumo promedio de pollo de la
 --    última semana en cada sucursal, con el que se calcula el riesgo de merma (RF-004).
 -- ----------------------------------------------------------------------------
+-- [v5] Historial de 4 semanas para que la IA aprenda el consumo (app/ia.py).
+-- Un lote por semana, insumo y sucursal, ya usado por completo (agotado). El consumo
+-- diario es mayor viernes, sábado y domingo, como en un restaurante real.
+-- (El pollo de la última semana ya está en los lotes 7 y 16.)
+CREATE TEMPORARY TABLE `tmp_historial` (
+    `id_lote` INT, `id_sucursal` INT, `id_insumo` INT, `id_proveedor` INT, `id_equipo` INT,
+    `id_usuario` INT, `prefijo` VARCHAR(10), `semana` INT, `dias_atras` INT, `cantidad` DECIMAL(10,2),
+    PRIMARY KEY (`id_lote`, `dias_atras`)
+);
+INSERT INTO `tmp_historial`
+WITH RECURSIVE dias(d) AS (SELECT 1 UNION ALL SELECT d + 1 FROM dias WHERE d < 28),
+combos AS (
+    SELECT 1 AS suc, 1 AS ins, 1 AS prov, 1 AS eq, 3 AS usr, 'POLLO' AS pre, 10.0 AS base_dia, 2 AS desde UNION ALL
+    SELECT 1, 2, 2, 3, 3, 'LACT', 3.0, 1 UNION ALL
+    SELECT 1, 3, 3, 3, 3, 'ENS', 5.0, 1 UNION ALL
+    SELECT 1, 4, 4, 2, 3, 'PAPA', 9.0, 1 UNION ALL
+    SELECT 1, 5, 3, 3, 3, 'PURE', 2.5, 1 UNION ALL
+    SELECT 2, 1, 1, 6, 5, 'POLLO', 8.5, 2 UNION ALL
+    SELECT 2, 2, 2, 6, 5, 'LACT', 2.5, 1 UNION ALL
+    SELECT 2, 3, 3, 6, 5, 'ENS', 4.0, 1 UNION ALL
+    SELECT 2, 4, 4, 5, 5, 'PAPA', 7.5, 1 UNION ALL
+    SELECT 2, 5, 3, 6, 5, 'PURE', 2.0, 1
+)
+SELECT 100 + (c.suc - 1) * 20 + (c.ins - 1) * 4 + FLOOR((d.d - 1) / 7) + 1,
+       c.suc, c.ins, c.prov, c.eq, c.usr, c.pre, FLOOR((d.d - 1) / 7) + 1, d.d,
+       ROUND(c.base_dia
+             * CASE DAYOFWEEK(@hoy - INTERVAL d.d DAY) WHEN 6 THEN 1.25 WHEN 7 THEN 1.45 WHEN 1 THEN 1.35 ELSE 0.85 END
+             * (1 + 0.08 * SIN(d.d * 1.7 + c.ins)), 1)
+FROM combos c JOIN dias d ON FLOOR((d.d - 1) / 7) + 1 >= c.desde;
+
+INSERT INTO `lotes` (`id_lote`, `codigo_lote`, `id_insumo`, `id_proveedor`, `id_sucursal`, `id_equipo`, `cantidad_inicial`, `cantidad_actual`, `fecha_recepcion`, `fecha_caducidad`, `estado_lote`, `riesgo_merma`, `id_usuario_registro`)
+SELECT `id_lote`,
+       CONCAT('LOT-', MIN(`prefijo`), '-', DATE_FORMAT(@hoy - INTERVAL (`semana` * 7) DAY, '%Y%m%d'), '-H', `id_sucursal`),
+       MIN(`id_insumo`), MIN(`id_proveedor`), MIN(`id_sucursal`), MIN(`id_equipo`), SUM(`cantidad`), 0.00,
+       @hoy - INTERVAL (`semana` * 7) DAY + INTERVAL 7 HOUR,
+       @hoy - INTERVAL (`semana` * 7) DAY + INTERVAL 9 DAY + INTERVAL 86399 SECOND,
+       'Fresco', 'Sin datos', MIN(`id_usuario`)
+FROM `tmp_historial` GROUP BY `id_lote`, `semana`, `id_sucursal`;
+
 -- Entrada de cada lote, a nombre de quien lo recibió
 INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`)
 SELECT `id_lote`, `id_usuario_registro`, 'Entrada', `cantidad_inicial`, 'Recepción del lote', 0, `fecha_recepcion` FROM `lotes`;
@@ -194,6 +233,12 @@ INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`
 (19, 5, 'Consumo', 6.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 14 HOUR),
 (19, 4, 'Donacion', 6.00, CONCAT('Donación DON-', DATE_FORMAT(@ahora - INTERVAL 30 HOUR, '%Y%m%d'), '-001'), 0, @ahora - INTERVAL 20 HOUR);
 
+-- [v5] Consumos diarios de los lotes de historial
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`)
+SELECT `id_lote`, `id_usuario`, 'Consumo', `cantidad`, NULL, 1, @hoy - INTERVAL `dias_atras` DAY + INTERVAL 13 HOUR
+FROM `tmp_historial`;
+DROP TEMPORARY TABLE `tmp_historial`;
+
 -- Ejemplos de corrección: un consumo capturado en el lote equivocado se cancela
 -- (no se borra) con un movimiento inverso hecho por el supervisor de cada sucursal.
 INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
@@ -227,6 +272,8 @@ valores AS (
            CASE
                WHEN e.id_equipo = 1 AND p.n BETWEEN 118 AND 121 THEN 5.8 + (121 - p.n) * 0.2
                WHEN e.id_equipo = 4 AND p.n <= 4 THEN 6.6 - p.n * 0.3
+               WHEN e.id_equipo = 4 AND p.n BETWEEN 5 AND 7 THEN 3.0 + (7 - p.n) * 0.4
+               WHEN e.id_equipo = 3 AND p.n <= 3 THEN 3.3 - (p.n - 1) * 0.35
                WHEN e.tipo_equipo = 'refrigeracion' THEN ROUND(2.4 + 0.9 * SIN(p.n / 7 + e.id_equipo), 1)
                ELSE ROUND(-20.5 + 1.2 * SIN(p.n / 5 + e.id_equipo), 1)
            END AS valor
@@ -238,6 +285,14 @@ valores AS (
 SELECT id_equipo, valor, momento,
        CASE WHEN valor < temp_min_permitida OR valor > temp_max_permitida THEN 1 ELSE 0 END
 FROM valores;
+
+-- [v5] Lecturas de los últimos minutos del equipo 3 (Centro): la temperatura sigue en rango
+-- pero sube rápido; con ellas la IA generó el aviso preventivo (alerta 8).
+INSERT INTO `lecturas_temperatura` (`id_equipo`, `temperatura_registrada`, `fecha_hora_lectura`, `fuera_de_rango`) VALUES
+(3, 3.40, DATE_SUB(@ahora, INTERVAL 7 MINUTE), 0),
+(3, 3.50, DATE_SUB(@ahora, INTERVAL 5 MINUTE), 0),
+(3, 3.60, DATE_SUB(@ahora, INTERVAL 3 MINUTE), 0),
+(3, 3.70, DATE_SUB(@ahora, INTERVAL 1 MINUTE), 0);
 
 -- ----------------------------------------------------------------------------
 -- 8. Alertas (RF-010, RF-011) e historial de atención (RF-012)
@@ -253,7 +308,10 @@ INSERT INTO `alertas` (`id_alerta`, `id_sucursal`, `tipo_alerta`, `severidad`, `
 (4, 2, 'Cadena_de_frio', 'Critica', NULL, 4, 'Refrigerador General superó los 4.0 °C durante más de 15 min.', 'Abierta', @ahora - INTERVAL 10 MINUTE),
 (5, 2, 'Caducidad', 'Media', 14, NULL, CONCAT('El lote LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 5 DAY, '%Y%m%d'), '-22 (Leche entera) vence en 48 h.'), 'En_atencion', @ahora - INTERVAL 18 HOUR),
 (6, 2, 'Caducidad', 'Alta', 18, NULL, CONCAT('El lote LOT-PURE-', DATE_FORMAT(@hoy - INTERVAL 6 DAY, '%Y%m%d'), '-21 (Puré de papa) se encuentra VENCIDO. Debe registrarse su baja como merma (RN-005).'), 'Abierta', @hoy),
-(7, 2, 'Sin_senal', 'Alta', NULL, 5, 'Congelador Principal no envía lecturas desde hace más de 10 min.', 'Cerrada', @ahora - INTERVAL 620 MINUTE);
+(7, 2, 'Sin_senal', 'Alta', NULL, 5, 'Congelador Principal no envía lecturas desde hace más de 10 min.', 'Cerrada', @ahora - INTERVAL 620 MINUTE),
+-- [v5] Avisos preventivos de la IA (Riesgo de falla de frío)
+(8, 1, 'Prediccion_frio', 'Media', NULL, 3, 'La IA detectó que la temperatura de Refrigerador de Ensaladas y Lácteos sube 3.5 °C por hora (última lectura 3.7 °C). Si sigue así, saldrá de su rango (4.0 °C) en unos 5 min. Revisa la puerta, el empaque y el motor.', 'Abierta', @ahora - INTERVAL 1 MINUTE),
+(9, 2, 'Prediccion_frio', 'Media', NULL, 4, 'La IA detectó que la temperatura de Refrigerador General sube 2.4 °C por hora (última lectura 3.8 °C). Si sigue así, saldrá de su rango (4.0 °C) en unos 5 min. Revisa la puerta, el empaque y el motor.', 'Cerrada', @ahora - INTERVAL 50 MINUTE);
 
 INSERT INTO `historial_atencion_alertas` (`id_alerta`, `id_usuario`, `accion_tomada`, `comentario`, `fecha_registro`) VALUES
 (1, 2, 'Reconocer', 'Se dará salida primero a este lote (FEFO) y se pidió autorizar descuento.', @ahora - INTERVAL 450 MINUTE),
@@ -263,7 +321,9 @@ INSERT INTO `historial_atencion_alertas` (`id_alerta`, `id_usuario`, `accion_tom
 (5, 4, 'Reconocer', 'Lote revisado: buen estado. Se propone donar una parte.', @ahora - INTERVAL 17 HOUR),
 (5, 4, 'Atender', 'Propuesta de donación enviada al Banco de Alimentos; el resto se usará hoy.', @ahora - INTERVAL 3 HOUR),
 (7, 4, 'Reconocer', 'El sensor del congelador se desconectó al limpiar la cocina.', @ahora - INTERVAL 610 MINUTE),
-(7, 4, 'Cerrar', 'Sensor conectado de nuevo; las lecturas llegan normal y la temperatura no subió.', @ahora - INTERVAL 585 MINUTE);
+(7, 4, 'Cerrar', 'Sensor conectado de nuevo; las lecturas llegan normal y la temperatura no subió.', @ahora - INTERVAL 585 MINUTE),
+(9, 4, 'Reconocer', 'Aviso de la IA recibido: se revisa la puerta del refrigerador.', @ahora - INTERVAL 48 MINUTE),
+(9, 4, 'Cerrar', 'La puerta cerraba bien; la falla es del compresor. Se atiende en la alerta de cadena de frío.', @ahora - INTERVAL 30 MINUTE);
 
 -- ----------------------------------------------------------------------------
 -- 9. Descuentos (RF-014) y donaciones (RF-015)

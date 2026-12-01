@@ -197,7 +197,7 @@ CREATE TABLE `lecturas_temperatura` (
 CREATE TABLE `alertas` (
     `id_alerta` INT AUTO_INCREMENT PRIMARY KEY,
     `id_sucursal` INT NOT NULL,
-    `tipo_alerta` ENUM('Caducidad', 'Cadena_de_frio', 'Sin_senal') NOT NULL,
+    `tipo_alerta` ENUM('Caducidad', 'Cadena_de_frio', 'Sin_senal', 'Prediccion_frio') NOT NULL COMMENT '[v5] Prediccion_frio: aviso preventivo de la IA',
     `severidad` ENUM('Media', 'Alta', 'Critica') NOT NULL,
     `id_lote` INT NULL,
     `id_equipo` INT NULL,

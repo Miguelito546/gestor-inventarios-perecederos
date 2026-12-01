@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 import configuracion as cfg
+from . import ia
 from .bd import BD, Turno
 
 log = logging.getLogger("motor")
@@ -113,30 +114,47 @@ def generar_alerta_caducidad(base, lote, ahora):
         )
 
 
-# ---------------------------------------------------------------- RF-004
+# ---------------------------------------------------------------- RF-004 (con IA)
 def calcular_riesgo(base):
+    """Riesgo de merma de cada lote según el pronóstico de consumo de la IA (app/ia.py).
+
+    Bajo: se usará casi todo antes de vencer · Medio: sobrará menos del 40 % · Alto: sobrará
+    más del 40 % o ya venció · Sin datos: el insumo no tiene consumos en las últimas 4 semanas.
+    """
     ahora = base.ahora()
-    consumos = {
-        (f["id_sucursal"], f["id_insumo"]): Decimal(f["total"]) / 7
-        for f in base.q(
-            "SELECT l.id_sucursal, l.id_insumo, SUM(m.cantidad) AS total FROM movimientos_inventario m "
-            "JOIN lotes l ON l.id_lote = m.id_lote WHERE m.tipo_movimiento = 'Consumo' "
-            "AND NOT EXISTS (SELECT 1 FROM movimientos_inventario c WHERE c.id_movimiento_origen = m.id_movimiento) "
-            "AND m.fecha_movimiento >= NOW() - INTERVAL 7 DAY GROUP BY l.id_sucursal, l.id_insumo"
+    for s in base.q("SELECT DISTINCT id_sucursal FROM lotes WHERE cantidad_actual > 0"):
+        proy = ia.proyeccion(base, s["id_sucursal"], ahora)["lotes"]
+        for lote in base.q("SELECT id_lote, riesgo_merma FROM lotes WHERE id_sucursal = %s AND cantidad_actual > 0",
+                           (s["id_sucursal"],)):
+            riesgo = proy.get(lote["id_lote"], {}).get("riesgo", "Sin datos")
+            if riesgo != lote["riesgo_merma"]:
+                base.ex("UPDATE lotes SET riesgo_merma = %s WHERE id_lote = %s", (riesgo, lote["id_lote"]))
+
+
+# ---------------------------------------------------------------- IA: aviso preventivo de falla de frío
+def revisar_tendencias(base):
+    """Alerta preventiva cuando la temperatura sigue en rango pero la IA ve que saldrá pronto."""
+    ahora = base.ahora()
+    equipos = base.q(
+        "SELECT e.* FROM equipos_almacenamiento e JOIN sucursales s ON s.id_sucursal = e.id_sucursal AND s.activa = 1 "
+        "WHERE e.estado_operativo <> 'fuera_de_servicio'")
+    for e in equipos:
+        if alerta_frio_abierta(base, e["id_equipo"]) or base.q1(
+                "SELECT 1 FROM alertas WHERE id_equipo = %s AND tipo_alerta = 'Prediccion_frio' "
+                "AND estado_alerta <> 'Cerrada'", (e["id_equipo"],)):
+            continue
+        r = ia.riesgo_equipo(base, e, ahora)
+        if not r:
+            continue
+        base.ex(
+            "INSERT INTO alertas (id_sucursal, tipo_alerta, severidad, id_equipo, descripcion) "
+            "VALUES (%s, 'Prediccion_frio', 'Media', %s, %s)",
+            (e["id_sucursal"], e["id_equipo"],
+             f"La IA detectó que la temperatura de {e['nombre_equipo']} {r['sentido']} "
+             f"{abs(r['pendiente']) * 60:.1f} °C por hora (última lectura {r['ultima']:.1f} °C). "
+             f"Si sigue así, saldrá de su rango ({r['limite']:.1f} °C) en unos {r['minutos']} min. "
+             "Revisa la puerta, el empaque y el motor."),
         )
-    }
-    for lote in base.q("SELECT * FROM lotes WHERE cantidad_actual > 0"):
-        promedio = consumos.get((lote["id_sucursal"], lote["id_insumo"]), 0)
-        dias = Decimal((lote["fecha_caducidad"] - ahora).total_seconds() / 86400)
-        if dias <= 0 or lote["estado_lote"] == "Vencido":
-            riesgo = "Alto"
-        elif not promedio:
-            riesgo = "Sin datos"
-        else:
-            necesarios = lote["cantidad_actual"] / promedio
-            riesgo = "Bajo" if necesarios <= dias / 2 else "Medio" if necesarios <= dias else "Alto"
-        if riesgo != lote["riesgo_merma"]:
-            base.ex("UPDATE lotes SET riesgo_merma = %s WHERE id_lote = %s", (riesgo, lote["id_lote"]))
 
 
 # ---------------------------------------------------------------- RF-014
@@ -290,6 +308,7 @@ def ciclo(base):
         calcular_riesgo(base)
         sugerir_descuentos(base)
         revisar_sin_senal(base)
+        revisar_tendencias(base)
 
 
 def _bucle():
