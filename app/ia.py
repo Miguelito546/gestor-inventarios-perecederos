@@ -323,8 +323,11 @@ def resumen_dia(base, id_sucursal, ahora=None):
     # Pedido sugerido
     pedidos = [x for x in insumos.values() if x["pedido"] > 0 and x["unidad"]]
     if pedidos:
-        frases.append(("verde", "Pedido sugerido para mañana: " + ", ".join(
-            f"{_cant(x['pedido'], x['unidad'])} de {x['insumo'].lower()}" for x in pedidos) + "."))
+        pedidos.sort(key=lambda x: -(x["pedido"] / x["promedio"] if x["promedio"] else 0))  # lo más urgente primero
+        texto = ", ".join(f"{_cant(x['pedido'], x['unidad'])} de {x['insumo'].lower()}" for x in pedidos[:4])
+        if len(pedidos) > 4:
+            texto += f" y {len(pedidos) - 4} producto{'s' if len(pedidos) > 5 else ''} más (ver «Predicción (IA)»)"
+        frases.append(("verde", "Pedido sugerido para mañana: " + texto + "."))
     elif insumos:
         frases.append(("verde", "No hace falta pedir producto mañana: las existencias alcanzan."))
     return {"frases": frases, "merma_total": total, "insumos": insumos}

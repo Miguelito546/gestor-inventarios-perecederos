@@ -88,14 +88,28 @@ INSERT INTO `proveedores` (`id_proveedor`, `nombre_empresa`, `contacto_nombre`, 
 (1, 'Avícola Tabasqueña S.A. de C.V.', 'Carlos Pérez', '9931112233'),
 (2, 'Lácteos y Derivados del Sureste', 'Ana Gómez', '9932223344'),
 (3, 'Hortalizas Frescas del Golfo', 'Luis Martínez', '9933334455'),
-(4, 'Congelados del Sureste S.A.', 'Rosa Jiménez', '9934445566');
+(4, 'Congelados del Sureste S.A.', 'Rosa Jiménez', '9934445566'),
+(5, 'Panificadora y Salsas Grijalva', 'Mario Cruz', '9935556677');
 
 INSERT INTO `insumos` (`id_insumo`, `nombre`, `categoria`, `unidad_medida`, `temp_min_conservacion`, `temp_max_conservacion`) VALUES
 (1, 'Pollo crudo marinado', 'Carnes y Aves', 'kg', 0.0, 4.0),
 (2, 'Leche entera', 'Lácteos', 'litros', 0.0, 4.0),
 (3, 'Ensalada de col', 'Complementos', 'piezas', 0.0, 4.0),
 (4, 'Papas a la francesa congeladas', 'Congelados', 'kg', -25.0, -18.0),
-(5, 'Puré de papa', 'Complementos', 'kg', 0.0, 4.0);
+(5, 'Puré de papa', 'Complementos', 'kg', 0.0, 4.0),
+-- [v5] Más productos para que el inventario de cada sucursal se vea completo
+(6, 'Alitas de pollo marinadas', 'Carnes y Aves', 'kg', 0.0, 4.0),
+(7, 'Tiras de pollo empanizadas congeladas', 'Congelados', 'kg', -25.0, -18.0),
+(8, 'Queso amarillo rebanado', 'Lácteos', 'kg', 0.0, 4.0),
+(9, 'Crema ácida', 'Lácteos', 'litros', 0.0, 4.0),
+(10, 'Mantequilla', 'Lácteos', 'kg', 0.0, 4.0),
+(11, 'Lechuga picada', 'Hortalizas', 'kg', 0.0, 4.0),
+(12, 'Jitomate', 'Hortalizas', 'kg', 0.0, 4.0),
+(13, 'Salsa gravy', 'Complementos', 'litros', 0.0, 4.0),
+(14, 'Pan bisquet congelado', 'Congelados', 'piezas', -25.0, -18.0),
+(15, 'Helado de vainilla', 'Congelados', 'litros', -25.0, -18.0),
+(16, 'Elote en grano', 'Complementos', 'kg', 0.0, 4.0),
+(17, 'Tortillas de harina', 'Panadería', 'piezas', 0.0, 4.0);
 
 INSERT INTO `bancos_alimentos` (`id_banco`, `nombre_institucion`, `direccion`, `contacto_telefono`) VALUES
 (1, 'Banco de Alimentos de Tabasco I.A.P.', 'Periférico Carlos Pellicer Cámara, Villahermosa, Tabasco', '9933150000'),
@@ -155,6 +169,40 @@ INSERT INTO `historial_estados_lote` (`id_lote`, `estado_anterior`, `estado_nuev
 --    Los lotes 7 y 16 (ya agotados) dan el consumo promedio de pollo de la
 --    última semana en cada sucursal, con el que se calcula el riesgo de merma (RF-004).
 -- ----------------------------------------------------------------------------
+-- [v5] Lotes de los productos agregados (frescos, a media vida, próximos a vencer,
+-- vencidos y, en el Refrigerador General de Galerías, retenidos por la falla de frío)
+INSERT INTO `lotes` (`id_lote`, `codigo_lote`, `id_insumo`, `id_proveedor`, `id_sucursal`, `id_equipo`, `cantidad_inicial`, `cantidad_actual`, `fecha_recepcion`, `fecha_caducidad`, `estado_lote`, `riesgo_merma`, `id_usuario_registro`) VALUES
+(20, CONCAT('LOT-ALAS-', DATE_FORMAT(@ahora - INTERVAL 70 HOUR, '%Y%m%d'), '-11'), 6, 1, 1, 1, 30.00, 12.00, @ahora - INTERVAL 70 HOUR, @ahora + INTERVAL 74 HOUR, 'Fresco', 'Sin datos', 3),
+(21, CONCAT('LOT-ALAS-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-12'), 6, 1, 1, 1, 30.00, 24.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 124 HOUR, 'Fresco', 'Sin datos', 3),
+(22, CONCAT('LOT-TIRAS-', DATE_FORMAT(@ahora - INTERVAL 70 HOUR, '%Y%m%d'), '-11'), 7, 4, 1, 2, 35.00, 14.00, @ahora - INTERVAL 70 HOUR, @ahora + INTERVAL 2090 HOUR, 'Fresco', 'Sin datos', 3),
+(23, CONCAT('LOT-QUESO-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-11'), 8, 2, 1, 3, 7.50, 6.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 460 HOUR, 'Fresco', 'Sin datos', 3),
+(24, CONCAT('LOT-CREMA-', DATE_FORMAT(@ahora - INTERVAL 252 HOUR, '%Y%m%d'), '-11'), 9, 2, 1, 3, 4.80, 2.40, @ahora - INTERVAL 252 HOUR, @ahora + INTERVAL 36 HOUR, 'Próximo a vencer', 'Sin datos', 3),
+(25, CONCAT('LOT-MANT-', DATE_FORMAT(@ahora - INTERVAL 70 HOUR, '%Y%m%d'), '-11'), 10, 2, 1, 3, 4.00, 1.60, @ahora - INTERVAL 70 HOUR, @ahora + INTERVAL 650 HOUR, 'Fresco', 'Sin datos', 3),
+(26, CONCAT('LOT-LECH-', DATE_FORMAT(@ahora - INTERVAL 78 HOUR, '%Y%m%d'), '-11'), 11, 3, 1, 3, 7.50, 2.50, @ahora - INTERVAL 78 HOUR, @ahora + INTERVAL 18 HOUR, 'Próximo a vencer', 'Sin datos', 3),
+(27, CONCAT('LOT-LECH-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-12'), 11, 3, 1, 3, 12.50, 10.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 76 HOUR, 'Fresco', 'Sin datos', 3),
+(28, CONCAT('LOT-JITO-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-11'), 12, 3, 1, 3, 15.00, 12.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 148 HOUR, 'Fresco', 'Sin datos', 3),
+(29, CONCAT('LOT-GRAVY-', DATE_FORMAT(@ahora - INTERVAL 134 HOUR, '%Y%m%d'), '-11'), 13, 5, 1, 3, 6.00, 3.00, @ahora - INTERVAL 134 HOUR, @ahora + INTERVAL -14 HOUR, 'Vencido', 'Sin datos', 3),
+(30, CONCAT('LOT-GRAVY-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-12'), 13, 5, 1, 3, 10.00, 8.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 100 HOUR, 'Fresco', 'Sin datos', 3),
+(31, CONCAT('LOT-BISQ-', DATE_FORMAT(@ahora - INTERVAL 70 HOUR, '%Y%m%d'), '-11'), 14, 5, 1, 2, 200.00, 80.00, @ahora - INTERVAL 70 HOUR, @ahora + INTERVAL 1370 HOUR, 'Fresco', 'Sin datos', 3),
+(32, CONCAT('LOT-HELA-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-11'), 15, 2, 1, 2, 15.00, 12.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 2140 HOUR, 'Fresco', 'Sin datos', 3),
+(33, CONCAT('LOT-ELOTE-', DATE_FORMAT(@ahora - INTERVAL 108 HOUR, '%Y%m%d'), '-11'), 16, 3, 1, 3, 8.00, 4.00, @ahora - INTERVAL 108 HOUR, @ahora + INTERVAL 36 HOUR, 'Próximo a vencer', 'Sin datos', 3),
+(34, CONCAT('LOT-TORT-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-11'), 17, 5, 1, 3, 150.00, 120.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 220 HOUR, 'Fresco', 'Sin datos', 3),
+(35, CONCAT('LOT-ALAS-', DATE_FORMAT(@ahora - INTERVAL 108 HOUR, '%Y%m%d'), '-21'), 6, 1, 2, 6, 20.40, 10.20, @ahora - INTERVAL 108 HOUR, @ahora + INTERVAL 36 HOUR, 'Próximo a vencer', 'Sin datos', 5),
+(36, CONCAT('LOT-ALAS-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-22'), 6, 1, 2, 6, 25.50, 20.40, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 124 HOUR, 'Fresco', 'Sin datos', 5),
+(37, CONCAT('LOT-TIRAS-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-21'), 7, 4, 2, 5, 29.80, 23.80, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 2140 HOUR, 'Fresco', 'Sin datos', 5),
+(38, CONCAT('LOT-QUESO-', DATE_FORMAT(@ahora - INTERVAL 70 HOUR, '%Y%m%d'), '-21'), 8, 2, 2, 6, 6.40, 2.60, @ahora - INTERVAL 70 HOUR, @ahora + INTERVAL 410 HOUR, 'Fresco', 'Sin datos', 5),
+(39, CONCAT('LOT-CREMA-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-21'), 9, 2, 2, 6, 5.10, 4.10, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 268 HOUR, 'Fresco', 'Sin datos', 5),
+(40, CONCAT('LOT-MANT-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-21'), 10, 2, 2, 6, 3.40, 2.70, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 700 HOUR, 'Fresco', 'Sin datos', 5),
+(41, CONCAT('LOT-LECH-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-21'), 11, 3, 2, 4, 10.60, 8.50, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 76 HOUR, 'Retenido', 'Sin datos', 5),
+(42, CONCAT('LOT-JITO-', DATE_FORMAT(@ahora - INTERVAL 150 HOUR, '%Y%m%d'), '-21'), 12, 3, 2, 6, 7.60, 2.50, @ahora - INTERVAL 150 HOUR, @ahora + INTERVAL 18 HOUR, 'Próximo a vencer', 'Sin datos', 5),
+(43, CONCAT('LOT-JITO-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-22'), 12, 3, 2, 6, 12.80, 10.30, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 148 HOUR, 'Fresco', 'Sin datos', 5),
+(44, CONCAT('LOT-GRAVY-', DATE_FORMAT(@ahora - INTERVAL 70 HOUR, '%Y%m%d'), '-21'), 13, 5, 2, 6, 8.50, 3.40, @ahora - INTERVAL 70 HOUR, @ahora + INTERVAL 50 HOUR, 'Fresco', 'Sin datos', 5),
+(45, CONCAT('LOT-BISQ-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-21'), 14, 5, 2, 5, 170.00, 136.00, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 1420 HOUR, 'Fresco', 'Sin datos', 5),
+(46, CONCAT('LOT-HELA-', DATE_FORMAT(@ahora - INTERVAL 70 HOUR, '%Y%m%d'), '-21'), 15, 2, 2, 5, 12.80, 5.20, @ahora - INTERVAL 70 HOUR, @ahora + INTERVAL 2090 HOUR, 'Fresco', 'Sin datos', 5),
+(47, CONCAT('LOT-ELOTE-', DATE_FORMAT(@ahora - INTERVAL 158 HOUR, '%Y%m%d'), '-21'), 16, 3, 2, 6, 5.10, 2.60, @ahora - INTERVAL 158 HOUR, @ahora + INTERVAL -14 HOUR, 'Vencido', 'Sin datos', 5),
+(48, CONCAT('LOT-ELOTE-', DATE_FORMAT(@ahora - INTERVAL 20 HOUR, '%Y%m%d'), '-22'), 16, 3, 2, 6, 8.50, 6.80, @ahora - INTERVAL 20 HOUR, @ahora + INTERVAL 124 HOUR, 'Fresco', 'Sin datos', 5),
+(49, CONCAT('LOT-TORT-', DATE_FORMAT(@ahora - INTERVAL 204 HOUR, '%Y%m%d'), '-21'), 17, 5, 2, 6, 102.00, 51.00, @ahora - INTERVAL 204 HOUR, @ahora + INTERVAL 36 HOUR, 'Próximo a vencer', 'Sin datos', 5);
+
 -- [v5] Historial de 4 semanas para que la IA aprenda el consumo (app/ia.py).
 -- Un lote por semana, insumo y sucursal, ya usado por completo (agotado). El consumo
 -- diario es mayor viernes, sábado y domingo, como en un restaurante real.
@@ -176,13 +224,37 @@ combos AS (
     SELECT 2, 2, 2, 6, 5, 'LACT', 2.5, 1 UNION ALL
     SELECT 2, 3, 3, 6, 5, 'ENS', 4.0, 1 UNION ALL
     SELECT 2, 4, 4, 5, 5, 'PAPA', 7.5, 1 UNION ALL
+    SELECT 1, 6, 1, 1, 3, 'ALAS', 6.0, 1 UNION ALL
+    SELECT 1, 7, 4, 2, 3, 'TIRAS', 7.0, 1 UNION ALL
+    SELECT 1, 8, 2, 3, 3, 'QUESO', 1.5, 1 UNION ALL
+    SELECT 1, 9, 2, 3, 3, 'CREMA', 1.2, 1 UNION ALL
+    SELECT 1, 10, 2, 3, 3, 'MANT', 0.8, 1 UNION ALL
+    SELECT 1, 11, 3, 3, 3, 'LECH', 2.5, 1 UNION ALL
+    SELECT 1, 12, 3, 3, 3, 'JITO', 3.0, 1 UNION ALL
+    SELECT 1, 13, 5, 3, 3, 'GRAVY', 2.0, 1 UNION ALL
+    SELECT 1, 14, 5, 2, 3, 'BISQ', 40.0, 1 UNION ALL
+    SELECT 1, 15, 2, 2, 3, 'HELA', 3.0, 1 UNION ALL
+    SELECT 1, 16, 3, 3, 3, 'ELOTE', 2.0, 1 UNION ALL
+    SELECT 1, 17, 5, 3, 3, 'TORT', 30.0, 1 UNION ALL
+    SELECT 2, 6, 1, 6, 5, 'ALAS', 5.1, 1 UNION ALL
+    SELECT 2, 7, 4, 5, 5, 'TIRAS', 5.95, 1 UNION ALL
+    SELECT 2, 8, 2, 6, 5, 'QUESO', 1.27, 1 UNION ALL
+    SELECT 2, 9, 2, 6, 5, 'CREMA', 1.02, 1 UNION ALL
+    SELECT 2, 10, 2, 6, 5, 'MANT', 0.68, 1 UNION ALL
+    SELECT 2, 11, 3, 4, 5, 'LECH', 2.12, 1 UNION ALL
+    SELECT 2, 12, 3, 6, 5, 'JITO', 2.55, 1 UNION ALL
+    SELECT 2, 13, 5, 6, 5, 'GRAVY', 1.7, 1 UNION ALL
+    SELECT 2, 14, 5, 5, 5, 'BISQ', 34.0, 1 UNION ALL
+    SELECT 2, 15, 2, 5, 5, 'HELA', 2.55, 1 UNION ALL
+    SELECT 2, 16, 3, 6, 5, 'ELOTE', 1.7, 1 UNION ALL
+    SELECT 2, 17, 5, 6, 5, 'TORT', 25.5, 1 UNION ALL
     SELECT 2, 5, 3, 6, 5, 'PURE', 2.0, 1
 )
-SELECT 100 + (c.suc - 1) * 20 + (c.ins - 1) * 4 + FLOOR((d.d - 1) / 7) + 1,
+SELECT 100 + (c.suc - 1) * 100 + (c.ins - 1) * 4 + FLOOR((d.d - 1) / 7) + 1,
        c.suc, c.ins, c.prov, c.eq, c.usr, c.pre, FLOOR((d.d - 1) / 7) + 1, d.d,
        ROUND(c.base_dia
              * CASE DAYOFWEEK(@hoy - INTERVAL d.d DAY) WHEN 6 THEN 1.25 WHEN 7 THEN 1.45 WHEN 1 THEN 1.35 ELSE 0.85 END
-             * (1 + 0.08 * SIN(d.d * 1.7 + c.ins)), 1)
+             * (1 + 0.08 * SIN(d.d * 1.7 + c.ins)), IF(c.ins IN (3, 14, 17), 0, 1))
 FROM combos c JOIN dias d ON FLOOR((d.d - 1) / 7) + 1 >= c.desde;
 
 INSERT INTO `lotes` (`id_lote`, `codigo_lote`, `id_insumo`, `id_proveedor`, `id_sucursal`, `id_equipo`, `cantidad_inicial`, `cantidad_actual`, `fecha_recepcion`, `fecha_caducidad`, `estado_lote`, `riesgo_merma`, `id_usuario_registro`)
@@ -232,6 +304,53 @@ INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`
 (18, 5, 'Merma', 6.00, 'Mal olor al abrir el empaque', 0, @hoy - INTERVAL 2 DAY + INTERVAL 11 HOUR),
 (19, 5, 'Consumo', 6.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 14 HOUR),
 (19, 4, 'Donacion', 6.00, CONCAT('Donación DON-', DATE_FORMAT(@ahora - INTERVAL 30 HOUR, '%Y%m%d'), '-001'), 0, @ahora - INTERVAL 20 HOUR);
+
+-- [v5] Salidas de los lotes de los productos agregados
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
+(20, 3, 'Consumo', 9.00, NULL, 1, @ahora - INTERVAL 62 HOUR),
+(20, 3, 'Consumo', 9.00, NULL, 1, @ahora - INTERVAL 23 HOUR),
+(21, 3, 'Consumo', 6.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(22, 3, 'Consumo', 10.50, NULL, 1, @ahora - INTERVAL 62 HOUR),
+(22, 3, 'Consumo', 10.50, NULL, 1, @ahora - INTERVAL 23 HOUR),
+(23, 3, 'Consumo', 1.50, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(24, 3, 'Consumo', 1.20, NULL, 1, @ahora - INTERVAL 244 HOUR),
+(24, 3, 'Consumo', 1.20, NULL, 1, @ahora - INTERVAL 84 HOUR),
+(25, 3, 'Consumo', 1.20, NULL, 1, @ahora - INTERVAL 62 HOUR),
+(25, 3, 'Consumo', 1.20, NULL, 1, @ahora - INTERVAL 23 HOUR),
+(26, 3, 'Consumo', 2.50, NULL, 1, @ahora - INTERVAL 70 HOUR),
+(26, 3, 'Consumo', 2.50, NULL, 1, @ahora - INTERVAL 26 HOUR),
+(27, 3, 'Consumo', 2.50, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(28, 3, 'Consumo', 3.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(29, 3, 'Consumo', 1.50, NULL, 1, @ahora - INTERVAL 126 HOUR),
+(29, 3, 'Consumo', 1.50, NULL, 1, @ahora - INTERVAL 44 HOUR),
+(30, 3, 'Consumo', 2.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(31, 3, 'Consumo', 60.00, NULL, 1, @ahora - INTERVAL 62 HOUR),
+(31, 3, 'Consumo', 60.00, NULL, 1, @ahora - INTERVAL 23 HOUR),
+(32, 3, 'Consumo', 3.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(33, 3, 'Consumo', 2.00, NULL, 1, @ahora - INTERVAL 100 HOUR),
+(33, 3, 'Consumo', 2.00, NULL, 1, @ahora - INTERVAL 36 HOUR),
+(34, 3, 'Consumo', 30.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(35, 5, 'Consumo', 5.10, NULL, 1, @ahora - INTERVAL 100 HOUR),
+(35, 5, 'Consumo', 5.10, NULL, 1, @ahora - INTERVAL 36 HOUR),
+(36, 5, 'Consumo', 5.10, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(37, 5, 'Consumo', 6.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(38, 5, 'Consumo', 1.90, NULL, 1, @ahora - INTERVAL 62 HOUR),
+(38, 5, 'Consumo', 1.90, NULL, 1, @ahora - INTERVAL 23 HOUR),
+(39, 5, 'Consumo', 1.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(40, 5, 'Consumo', 0.70, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(41, 5, 'Consumo', 2.10, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(42, 5, 'Consumo', 2.50, NULL, 1, @ahora - INTERVAL 142 HOUR),
+(42, 5, 'Consumo', 2.60, NULL, 1, @ahora - INTERVAL 50 HOUR),
+(43, 5, 'Consumo', 2.50, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(44, 5, 'Consumo', 2.50, NULL, 1, @ahora - INTERVAL 62 HOUR),
+(44, 5, 'Consumo', 2.60, NULL, 1, @ahora - INTERVAL 23 HOUR),
+(45, 5, 'Consumo', 34.00, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(46, 5, 'Consumo', 3.80, NULL, 1, @ahora - INTERVAL 62 HOUR),
+(46, 5, 'Consumo', 3.80, NULL, 1, @ahora - INTERVAL 23 HOUR),
+(47, 5, 'Consumo', 2.50, NULL, 1, @ahora - INTERVAL 79 HOUR),
+(48, 5, 'Consumo', 1.70, NULL, 1, @ahora - INTERVAL 10 HOUR),
+(49, 5, 'Consumo', 25.00, NULL, 1, @ahora - INTERVAL 196 HOUR),
+(49, 5, 'Consumo', 26.00, NULL, 1, @ahora - INTERVAL 68 HOUR);
 
 -- [v5] Consumos diarios de los lotes de historial
 INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`)
