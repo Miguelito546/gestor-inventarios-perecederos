@@ -158,7 +158,11 @@ def crear_app():
             )["n"]
             datos["avatar"] = iniciales(u["nombre_completo"])
             if u["rol"] == "Administrador":
-                datos["sucursales_menu"] = bd().q("SELECT id_sucursal, nombre FROM sucursales ORDER BY id_sucursal")
+                # Solo las sucursales activas (y la que esté elegida, aunque se haya desactivado)
+                datos["sucursales_menu"] = bd().q(
+                    "SELECT id_sucursal, nombre FROM sucursales WHERE activa = 1 OR id_sucursal = %s ORDER BY id_sucursal",
+                    (datos["id_sucursal_actual"],),
+                )
         return datos
 
     app.add_template_global(permisos.puede, "puede")

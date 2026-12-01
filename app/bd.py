@@ -259,6 +259,14 @@ def migrar_estructura():
                           "WHERE NOT EXISTS (SELECT 1 FROM movimientos_inventario m WHERE m.id_lote = l.id_lote "
                           "AND m.tipo_movimiento = 'Entrada')", (admin,))
             log.info("Estructura actualizada a la versión 4 (permisos por rol y responsable de cada movimiento)")
+        # [v5] "Universidad" se confundía con "Ciudad Industrial": la sucursal 8 pasa a ser
+        # "Las Américas". Se cambia solo el nombre y la dirección (mismo id), así que
+        # usuarios, equipos, lotes y alertas que la usen siguen apuntando a ella.
+        c.execute("UPDATE sucursales SET nombre = 'KFC Sucursal Las Américas', "
+                  "direccion = 'Fracc. Las Américas, Villahermosa, Tabasco' "
+                  "WHERE nombre = 'KFC Sucursal Universidad' "
+                  "AND NOT EXISTS (SELECT 1 FROM (SELECT nombre FROM sucursales) t "
+                  "WHERE t.nombre = 'KFC Sucursal Las Américas')")
     cx.close()
 
 

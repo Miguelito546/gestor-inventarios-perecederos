@@ -94,6 +94,8 @@ Para generar el .exe en tu propia PC: `pip install -r requirements-escritorio.tx
 
 ### Usuarios de prueba (contraseña de todos: `Demo2026`)
 
+La pantalla de inicio de sesión ya no muestra estos usuarios: compártelos solo con quien vaya a probar la aplicación.
+
 | Usuario | Rol | Sucursal |
 |---|---|---|
 | `admin` | Administrador | Todas (elige la sucursal en la barra superior) |
@@ -101,6 +103,12 @@ Para generar el .exe en tu propia PC: `pip install -r requirements-escritorio.tx
 | `empleado` | Empleado | Centro Villahermosa |
 | `supervisor2` | Supervisor | Plaza Galerías |
 | `empleado2` | Empleado | Plaza Galerías |
+
+### Sucursales de la demostración
+
+Los datos de prueba se concentran en **Centro Villahermosa** y **Plaza Galerías** (las que tienen usuarios). Cada una tiene lotes frescos, próximos a vencer, vencidos, agotados y congelados, 24 h de lecturas, alertas en todos sus estados, descuentos por autorizar y ya respondidos, donaciones propuestas y entregadas, y movimientos de entrada, consumo, merma, ajuste y cancelación. Plaza Galerías además tiene una falla de frío activa con lotes retenidos.
+
+Las otras 6 sucursales siguen registradas (RNF-010) pero **inactivas**: no generan lecturas ni alertas y no salen en el selector del administrador. Se activan en *Sucursales y umbrales*.
 
 ### Qué puede hacer cada rol
 

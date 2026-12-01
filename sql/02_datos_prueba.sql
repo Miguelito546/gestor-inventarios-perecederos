@@ -10,6 +10,12 @@
 --   * Contraseñas con hash real. Contraseña de todos los usuarios de prueba: Demo2026
 --   * Cada lote está en un equipo de SU sucursal; existencias y estados cuadran.
 --   * Usuarios con nombres ficticios (RNF-013) y 8 sucursales (RNF-010).
+--   * [v5] La demostración se concentra en DOS sucursales: Centro Villahermosa y
+--     Plaza Galerías (las que tienen usuarios). Las dos tienen productos, lotes en
+--     todos los estados, lecturas, alertas, descuentos, donaciones y movimientos.
+--     Las otras 6 quedan registradas pero inactivas (el admin puede activarlas).
+--   * [v5] "Universidad" se reemplazó por "Las Américas": se confundía con
+--     Ciudad Industrial.
 -- ============================================================================
 
 USE `kfc_inventory_db`;
@@ -19,17 +25,21 @@ SET @ahora = NOW();
 SET @hoy = CURDATE();
 
 -- ----------------------------------------------------------------------------
--- 1. Sucursales (8, RNF-010). Las 3 primeras son las del script original.
+-- 1. Sucursales (8, RNF-010). La demostración usa las dos primeras.
+--    [v5] Las sucursales 3 a 8 quedan registradas pero INACTIVAS: no generan
+--    lecturas ni alertas. El administrador las activa en "Sucursales y umbrales".
+--    [v5] La 8 era "Universidad" y se confundía con Ciudad Industrial: ahora es
+--    "Las Américas" (mismo id, así no se rompe ninguna referencia).
 -- ----------------------------------------------------------------------------
 INSERT INTO `sucursales` (`id_sucursal`, `nombre`, `direccion`, `telefono`, `activa`) VALUES
 (1, 'KFC Sucursal Centro Villahermosa', 'Av. 27 de Febrero #102, Centro, Villahermosa, Tabasco', '9933123456', 1),
 (2, 'KFC Sucursal Plaza Galerías', 'Prolongación 27 de Febrero, Carrizal, Villahermosa, Tabasco', '9933654321', 1),
-(3, 'KFC Sucursal Guayabal', 'Av. Adolfo Ruiz Cortines, Guayabal, Villahermosa, Tabasco', '9933987654', 1),
-(4, 'KFC Sucursal Ciudad Industrial', 'Av. Industrial s/n, Ciudad Industrial, Villahermosa, Tabasco', '9933001122', 1),
-(5, 'KFC Sucursal Tabasco 2000', 'Paseo Tabasco, Tabasco 2000, Villahermosa, Tabasco', '9933002233', 1),
-(6, 'KFC Sucursal Deportiva', 'Av. Méndez, Col. Atasta, Villahermosa, Tabasco', '9933003344', 1),
-(7, 'KFC Sucursal Altabrisa', 'Periférico Carlos Pellicer Cámara, Villahermosa, Tabasco', '9933004455', 1),
-(8, 'KFC Sucursal Universidad', 'Av. Universidad, Col. Magisterial, Villahermosa, Tabasco', '9933005566', 1);
+(3, 'KFC Sucursal Guayabal', 'Av. Adolfo Ruiz Cortines, Guayabal, Villahermosa, Tabasco', '9933987654', 0),
+(4, 'KFC Sucursal Ciudad Industrial', 'Av. Industrial s/n, Ciudad Industrial, Villahermosa, Tabasco', '9933001122', 0),
+(5, 'KFC Sucursal Tabasco 2000', 'Paseo Tabasco, Tabasco 2000, Villahermosa, Tabasco', '9933002233', 0),
+(6, 'KFC Sucursal Deportiva', 'Av. Méndez, Col. Atasta, Villahermosa, Tabasco', '9933003344', 0),
+(7, 'KFC Sucursal Altabrisa', 'Periférico Carlos Pellicer Cámara, Villahermosa, Tabasco', '9933004455', 0),
+(8, 'KFC Sucursal Las Américas', 'Fracc. Las Américas, Villahermosa, Tabasco', '9933005566', 0);
 
 -- Configuración de umbrales (valores confirmados por el equipo)
 INSERT INTO `configuracion_umbrales` (`id_sucursal`, `dias_anticipacion_caducidad`, `tiempo_tolerado_temp_min`, `pct_descuento_nivel_1`, `pct_descuento_nivel_2`, `horas_min_donacion`, `minutos_sin_senal`)
@@ -37,6 +47,7 @@ SELECT `id_sucursal`, 2, 15, 10.00, 25.00, 24, 10 FROM `sucursales`;
 
 -- ----------------------------------------------------------------------------
 -- 2. Equipos de almacenamiento: cada sucursal tiene los suyos.
+--    [v5] Centro y Plaza Galerías tienen 3 equipos cada una.
 -- ----------------------------------------------------------------------------
 INSERT INTO `equipos_almacenamiento` (`id_equipo`, `id_sucursal`, `nombre_equipo`, `tipo_equipo`, `temp_min_permitida`, `temp_max_permitida`, `estado_operativo`) VALUES
 (1, 1, 'Refrigerador de Pollo Crudo 1', 'refrigeracion', 0.0, 4.0, 'normal'),
@@ -44,18 +55,19 @@ INSERT INTO `equipos_almacenamiento` (`id_equipo`, `id_sucursal`, `nombre_equipo
 (3, 1, 'Refrigerador de Ensaladas y Lácteos', 'refrigeracion', 0.0, 4.0, 'normal'),
 (4, 2, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'alerta_temperatura'),
 (5, 2, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
-(6, 3, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
-(7, 3, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
-(8, 4, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
-(9, 4, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
-(10, 5, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
-(11, 5, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
-(12, 6, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
-(13, 6, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
-(14, 7, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
-(15, 7, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
-(16, 8, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
-(17, 8, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal');
+(6, 2, 'Refrigerador de Pollo y Complementos', 'refrigeracion', 0.0, 4.0, 'normal'),
+(7, 3, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
+(8, 3, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
+(9, 4, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
+(10, 4, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
+(11, 5, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
+(12, 5, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
+(13, 6, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
+(14, 6, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
+(15, 7, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
+(16, 7, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal'),
+(17, 8, 'Refrigerador General', 'refrigeracion', 0.0, 4.0, 'normal'),
+(18, 8, 'Congelador Principal', 'congelacion', -25.0, -18.0, 'normal');
 
 -- ----------------------------------------------------------------------------
 -- 3. Usuarios (nombres ficticios, RNF-013). Contraseña de todos: Demo2026
@@ -90,82 +102,120 @@ INSERT INTO `bancos_alimentos` (`id_banco`, `nombre_institucion`, `direccion`, `
 (2, 'Comedor Comunitario Gaviotas', 'Col. Gaviotas Norte, Villahermosa, Tabasco', '9933160000');
 
 -- ----------------------------------------------------------------------------
--- 5. Lotes (fechas relativas a hoy; cada lote en un equipo de su sucursal)
+-- 5. Lotes (fechas relativas a hoy; cada lote en un equipo de su sucursal).
+--    [v5] Cada una de las dos sucursales tiene lotes frescos, próximos a vencer
+--    (más y menos de 24 h), vencidos, agotados y congelados; Plaza Galerías además
+--    tiene lotes retenidos por la falla de frío de su Refrigerador General.
+--    id_usuario_registro = quién recibió el lote (RNF-011).
 -- ----------------------------------------------------------------------------
-INSERT INTO `lotes` (`id_lote`, `codigo_lote`, `id_insumo`, `id_proveedor`, `id_sucursal`, `id_equipo`, `cantidad_inicial`, `cantidad_actual`, `fecha_recepcion`, `fecha_caducidad`, `estado_lote`, `riesgo_merma`) VALUES
--- Sucursal 1 - Centro
-(1, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 3 DAY, '%Y%m%d'), '-01'), 1, 1, 1, 1, 50.00, 40.00, @hoy - INTERVAL 3 DAY + INTERVAL 8 HOUR, @hoy + INTERVAL 4 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Medio'),
-(2, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 6 DAY, '%Y%m%d'), '-02'), 1, 1, 1, 1, 40.00, 25.00, @hoy - INTERVAL 6 DAY + INTERVAL 9 HOUR, @ahora + INTERVAL 40 HOUR, 'Próximo a vencer', 'Alto'),
-(3, CONCAT('LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 10 DAY, '%Y%m%d'), '-01'), 2, 2, 1, 3, 20.00, 5.00, @hoy - INTERVAL 10 DAY + INTERVAL 10 HOUR, @hoy - INTERVAL 4 DAY + INTERVAL 86399 SECOND, 'Vencido', 'Alto'),
-(6, CONCAT('LOT-PAPA-', DATE_FORMAT(@hoy - INTERVAL 5 DAY, '%Y%m%d'), '-01'), 4, 4, 1, 2, 80.00, 80.00, @hoy - INTERVAL 5 DAY + INTERVAL 7 HOUR, @hoy + INTERVAL 60 DAY, 'Fresco', 'Sin datos'),
-(7, CONCAT('LOT-ENS-', DATE_FORMAT(@hoy - INTERVAL 1 DAY, '%Y%m%d'), '-01'), 3, 3, 1, 3, 40.00, 40.00, @hoy - INTERVAL 1 DAY + INTERVAL 7 HOUR, @hoy + INTERVAL 5 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Sin datos'),
-(8, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy, '%Y%m%d'), '-03'), 1, 1, 1, 1, 30.00, 30.00, @hoy + INTERVAL 7 HOUR, @hoy + INTERVAL 6 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Bajo'),
-(11, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 8 DAY, '%Y%m%d'), '-01'), 1, 1, 1, 1, 60.00, 0.00, @hoy - INTERVAL 8 DAY + INTERVAL 8 HOUR, @hoy - INTERVAL 1 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Sin datos'),
--- Sucursal 2 - Plaza Galerías (lote retenido por la falla de frío del equipo 4)
-(4, CONCAT('LOT-ENS-', DATE_FORMAT(@hoy - INTERVAL 2 DAY, '%Y%m%d'), '-01'), 3, 3, 2, 4, 30.00, 30.00, @hoy - INTERVAL 2 DAY + INTERVAL 7 HOUR + INTERVAL 30 MINUTE, @hoy + INTERVAL 4 DAY + INTERVAL 86399 SECOND, 'Retenido', 'Sin datos'),
-(9, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 1 DAY, '%Y%m%d'), '-21'), 1, 1, 2, 4, 45.00, 45.00, @hoy - INTERVAL 1 DAY + INTERVAL 8 HOUR, @hoy + INTERVAL 5 DAY + INTERVAL 86399 SECOND, 'Retenido', 'Sin datos'),
--- Sucursal 3 - Guayabal
-(5, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 2 DAY, '%Y%m%d'), '-03'), 1, 1, 3, 6, 60.00, 60.00, @hoy - INTERVAL 2 DAY + INTERVAL 8 HOUR + INTERVAL 15 MINUTE, @hoy + INTERVAL 5 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Sin datos'),
--- Sucursal 4 - Ciudad Industrial
-(10, CONCAT('LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 5 DAY, '%Y%m%d'), '-41'), 2, 2, 4, 8, 25.00, 25.00, @hoy - INTERVAL 5 DAY + INTERVAL 9 HOUR, @ahora + INTERVAL 30 HOUR, 'Próximo a vencer', 'Sin datos'),
-(12, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 1 DAY, '%Y%m%d'), '-41'), 1, 1, 4, 8, 50.00, 50.00, @hoy - INTERVAL 1 DAY + INTERVAL 8 HOUR, @hoy + INTERVAL 6 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Sin datos');
+INSERT INTO `lotes` (`id_lote`, `codigo_lote`, `id_insumo`, `id_proveedor`, `id_sucursal`, `id_equipo`, `cantidad_inicial`, `cantidad_actual`, `fecha_recepcion`, `fecha_caducidad`, `estado_lote`, `riesgo_merma`, `id_usuario_registro`) VALUES
+-- Sucursal 1 - Centro Villahermosa
+(1, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 3 DAY, '%Y%m%d'), '-01'), 1, 1, 1, 1, 50.00, 28.00, @hoy - INTERVAL 3 DAY + INTERVAL 8 HOUR, @hoy + INTERVAL 4 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Medio', 3),
+(2, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 6 DAY, '%Y%m%d'), '-02'), 1, 1, 1, 1, 40.00, 25.00, @hoy - INTERVAL 6 DAY + INTERVAL 9 HOUR, @ahora + INTERVAL 40 HOUR, 'Próximo a vencer', 'Alto', 3),
+(3, CONCAT('LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 10 DAY, '%Y%m%d'), '-01'), 2, 2, 1, 3, 20.00, 5.00, @hoy - INTERVAL 10 DAY + INTERVAL 10 HOUR, @hoy - INTERVAL 4 DAY + INTERVAL 86399 SECOND, 'Vencido', 'Alto', 3),
+(4, CONCAT('LOT-PAPA-', DATE_FORMAT(@hoy - INTERVAL 5 DAY, '%Y%m%d'), '-01'), 4, 4, 1, 2, 80.00, 68.00, @hoy - INTERVAL 5 DAY + INTERVAL 7 HOUR, @hoy + INTERVAL 60 DAY, 'Fresco', 'Bajo', 3),
+(5, CONCAT('LOT-ENS-', DATE_FORMAT(@hoy - INTERVAL 1 DAY, '%Y%m%d'), '-01'), 3, 3, 1, 3, 40.00, 36.00, @hoy - INTERVAL 1 DAY + INTERVAL 7 HOUR, @hoy + INTERVAL 5 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Bajo', 3),
+(6, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy, '%Y%m%d'), '-03'), 1, 1, 1, 1, 30.00, 30.00, LEAST(@hoy + INTERVAL 7 HOUR, @ahora - INTERVAL 5 MINUTE), @hoy + INTERVAL 6 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Bajo', 2),
+(7, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 8 DAY, '%Y%m%d'), '-01'), 1, 1, 1, 1, 60.00, 0.00, @hoy - INTERVAL 8 DAY + INTERVAL 8 HOUR, @hoy - INTERVAL 1 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Sin datos', 3),
+(8, CONCAT('LOT-PURE-', DATE_FORMAT(@hoy - INTERVAL 3 DAY, '%Y%m%d'), '-01'), 5, 3, 1, 3, 15.00, 12.00, @hoy - INTERVAL 3 DAY + INTERVAL 9 HOUR, @ahora + INTERVAL 18 HOUR, 'Próximo a vencer', 'Medio', 3),
+(9, CONCAT('LOT-ENS-', DATE_FORMAT(@hoy - INTERVAL 4 DAY, '%Y%m%d'), '-02'), 3, 3, 1, 3, 25.00, 7.00, @hoy - INTERVAL 4 DAY + INTERVAL 8 HOUR, @ahora + INTERVAL 30 HOUR, 'Próximo a vencer', 'Medio', 3),
+-- Sucursal 2 - Plaza Galerías
+(11, CONCAT('LOT-ENS-', DATE_FORMAT(@hoy - INTERVAL 2 DAY, '%Y%m%d'), '-21'), 3, 3, 2, 4, 30.00, 30.00, @hoy - INTERVAL 2 DAY + INTERVAL 7 HOUR + INTERVAL 30 MINUTE, @hoy + INTERVAL 4 DAY + INTERVAL 86399 SECOND, 'Retenido', 'Sin datos', 5),
+(12, CONCAT('LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 1 DAY, '%Y%m%d'), '-21'), 2, 2, 2, 4, 25.00, 25.00, @hoy - INTERVAL 1 DAY + INTERVAL 9 HOUR, @hoy + INTERVAL 7 DAY + INTERVAL 86399 SECOND, 'Retenido', 'Sin datos', 5),
+(13, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 2 DAY, '%Y%m%d'), '-21'), 1, 1, 2, 6, 60.00, 42.00, @hoy - INTERVAL 2 DAY + INTERVAL 8 HOUR + INTERVAL 15 MINUTE, @hoy + INTERVAL 6 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Medio', 5),
+(14, CONCAT('LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 5 DAY, '%Y%m%d'), '-22'), 2, 2, 2, 6, 25.00, 20.00, @hoy - INTERVAL 5 DAY + INTERVAL 9 HOUR, @ahora + INTERVAL 30 HOUR, 'Próximo a vencer', 'Alto', 5),
+(15, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 1 DAY, '%Y%m%d'), '-22'), 1, 1, 2, 6, 50.00, 50.00, @hoy - INTERVAL 1 DAY + INTERVAL 8 HOUR, @hoy + INTERVAL 6 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Medio', 4),
+(16, CONCAT('LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 8 DAY, '%Y%m%d'), '-21'), 1, 1, 2, 6, 40.00, 0.00, @hoy - INTERVAL 8 DAY + INTERVAL 8 HOUR, @hoy - INTERVAL 1 DAY + INTERVAL 86399 SECOND, 'Fresco', 'Sin datos', 5),
+(17, CONCAT('LOT-PAPA-', DATE_FORMAT(@hoy - INTERVAL 4 DAY, '%Y%m%d'), '-21'), 4, 4, 2, 5, 80.00, 64.00, @hoy - INTERVAL 4 DAY + INTERVAL 7 HOUR, @hoy + INTERVAL 60 DAY, 'Fresco', 'Bajo', 5),
+(18, CONCAT('LOT-PURE-', DATE_FORMAT(@hoy - INTERVAL 6 DAY, '%Y%m%d'), '-21'), 5, 3, 2, 6, 10.00, 4.00, @hoy - INTERVAL 6 DAY + INTERVAL 9 HOUR, @hoy - INTERVAL 1 DAY + INTERVAL 86399 SECOND, 'Vencido', 'Alto', 5),
+(19, CONCAT('LOT-ENS-', DATE_FORMAT(@hoy - INTERVAL 4 DAY, '%Y%m%d'), '-22'), 3, 3, 2, 6, 20.00, 8.00, @hoy - INTERVAL 4 DAY + INTERVAL 7 HOUR, @ahora + INTERVAL 16 HOUR, 'Próximo a vencer', 'Medio', 5);
 
 -- Historial de estados coherente con los lotes anteriores
 INSERT INTO `historial_estados_lote` (`id_lote`, `estado_anterior`, `estado_nuevo`, `motivo_cambio`, `id_usuario`, `fecha_cambio`) VALUES
-(2, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @ahora - INTERVAL 8 HOUR),
+-- Centro
 (3, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @hoy - INTERVAL 6 DAY),
 (3, 'Próximo a vencer', 'Vencido', 'Fecha de caducidad alcanzada (RF-003)', NULL, @hoy - INTERVAL 3 DAY),
 (1, 'Fresco', 'Retenido', 'Alerta de cadena de frío en Refrigerador de Pollo Crudo 1 (RN-002)', NULL, @ahora - INTERVAL 1205 MINUTE),
 (1, 'Retenido', 'Fresco', 'Liberado por el supervisor: la temperatura volvió al rango en 30 min y el producto se revisó', 2, @ahora - INTERVAL 1110 MINUTE),
 (2, 'Fresco', 'Retenido', 'Alerta de cadena de frío en Refrigerador de Pollo Crudo 1 (RN-002)', NULL, @ahora - INTERVAL 1205 MINUTE),
 (2, 'Retenido', 'Fresco', 'Liberado por el supervisor: la temperatura volvió al rango en 30 min y el producto se revisó', 2, @ahora - INTERVAL 1110 MINUTE),
-(4, 'Fresco', 'Retenido', 'Alerta de cadena de frío en Refrigerador General (RN-002)', NULL, @ahora - INTERVAL 10 MINUTE),
-(9, 'Fresco', 'Retenido', 'Alerta de cadena de frío en Refrigerador General (RN-002)', NULL, @ahora - INTERVAL 10 MINUTE),
-(10, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @ahora - INTERVAL 18 HOUR);
+(2, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @ahora - INTERVAL 8 HOUR),
+(9, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @ahora - INTERVAL 18 HOUR),
+(8, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @ahora - INTERVAL 30 HOUR),
+-- Plaza Galerías
+(11, 'Fresco', 'Retenido', 'Alerta de cadena de frío en Refrigerador General (RN-002)', NULL, @ahora - INTERVAL 10 MINUTE),
+(12, 'Fresco', 'Retenido', 'Alerta de cadena de frío en Refrigerador General (RN-002)', NULL, @ahora - INTERVAL 10 MINUTE),
+(14, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @ahora - INTERVAL 18 HOUR),
+(19, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @ahora - INTERVAL 32 HOUR),
+(18, 'Fresco', 'Próximo a vencer', 'Faltan 2 días o menos para su caducidad (RF-003)', NULL, @hoy - INTERVAL 3 DAY),
+(18, 'Próximo a vencer', 'Vencido', 'Fecha de caducidad alcanzada (RF-003)', NULL, @hoy);
 
 -- ----------------------------------------------------------------------------
--- 6. Movimientos de inventario (cuadran con cantidad_inicial - cantidad_actual)
---    Lote 11: 60 kg consumidos en la última semana (da el consumo promedio para RF-004)
+-- 6. Movimientos de inventario (cuadran con cantidad_inicial - cantidad_actual).
+--    Los lotes 7 y 16 (ya agotados) dan el consumo promedio de pollo de la
+--    última semana en cada sucursal, con el que se calcula el riesgo de merma (RF-004).
 -- ----------------------------------------------------------------------------
-INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
-(11, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 7 DAY + INTERVAL 13 HOUR),
-(11, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 6 DAY + INTERVAL 13 HOUR),
-(11, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 5 DAY + INTERVAL 13 HOUR),
-(11, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 4 DAY + INTERVAL 13 HOUR),
-(11, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 3 DAY + INTERVAL 13 HOUR),
-(11, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 13 HOUR),
-(2, 3, 'Consumo', 15.00, NULL, 1, @hoy - INTERVAL 1 DAY + INTERVAL 13 HOUR),
-(1, 3, 'Consumo', 10.00, NULL, 0, @hoy - INTERVAL 1 DAY + INTERVAL 18 HOUR),
-(3, 2, 'Merma', 15.00, 'Empaque dañado en la recepción', 0, @hoy - INTERVAL 8 DAY + INTERVAL 11 HOUR),
-(2, 2, 'Ajuste_Descuento', 0.00, 'Descuento autorizado del 10 %', 0, @ahora - INTERVAL 7 HOUR);
-
--- [v4] Quién registró cada lote (RNF-011) y su movimiento de Entrada, para que el
--- historial de movimientos (kardex) muestre entradas y salidas con su responsable.
-UPDATE `lotes` SET `id_usuario_registro` = CASE
-    WHEN `id_sucursal` = 1 AND `id_lote` = 8 THEN 2
-    WHEN `id_sucursal` = 1 THEN 3
-    WHEN `id_sucursal` = 2 THEN 5
-    ELSE 1 END;
-
+-- Entrada de cada lote, a nombre de quien lo recibió
 INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`)
 SELECT `id_lote`, `id_usuario_registro`, 'Entrada', `cantidad_inicial`, 'Recepción del lote', 0, `fecha_recepcion` FROM `lotes`;
 
--- [v4] Ejemplo de corrección: un consumo capturado en el lote equivocado se cancela
--- (no se borra) con un movimiento inverso hecho por el supervisor.
 INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
-(7, 3, 'Consumo', 6.00, NULL, 0, @hoy - INTERVAL 1 DAY + INTERVAL 14 HOUR);
-INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `id_movimiento_origen`, `fecha_movimiento`) VALUES
-(7, 2, 'Cancelacion', 6.00, 'Se capturó en el lote equivocado', 0, LAST_INSERT_ID(), @hoy - INTERVAL 1 DAY + INTERVAL 15 HOUR);
+-- Centro: consumo diario de pollo (lote 7 agotado) y del resto de lotes
+(7, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 7 DAY + INTERVAL 13 HOUR),
+(7, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 6 DAY + INTERVAL 13 HOUR),
+(7, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 5 DAY + INTERVAL 13 HOUR),
+(7, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 4 DAY + INTERVAL 13 HOUR),
+(7, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 3 DAY + INTERVAL 13 HOUR),
+(7, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 13 HOUR),
+(1, 3, 'Consumo', 10.00, NULL, 0, @hoy - INTERVAL 2 DAY + INTERVAL 18 HOUR),
+(2, 3, 'Consumo', 15.00, NULL, 1, @hoy - INTERVAL 1 DAY + INTERVAL 13 HOUR),
+(1, 3, 'Consumo', 10.00, NULL, 0, @hoy - INTERVAL 1 DAY + INTERVAL 18 HOUR),
+(1, 3, 'Merma', 2.00, 'Pieza con el empaque roto al sacarla del refrigerador', 0, @hoy - INTERVAL 1 DAY + INTERVAL 19 HOUR),
+(3, 2, 'Merma', 15.00, 'Empaque dañado en la recepción', 0, @hoy - INTERVAL 8 DAY + INTERVAL 11 HOUR),
+(4, 3, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 12 HOUR),
+(5, 3, 'Consumo', 4.00, NULL, 0, @hoy - INTERVAL 1 DAY + INTERVAL 16 HOUR),
+(8, 3, 'Consumo', 3.00, NULL, 1, @hoy - INTERVAL 1 DAY + INTERVAL 14 HOUR),
+(9, 3, 'Consumo', 6.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 14 HOUR),
+(2, 2, 'Ajuste_Descuento', 0.00, 'Descuento autorizado del 10 %', 0, @ahora - INTERVAL 7 HOUR),
+(9, 2, 'Donacion', 12.00, CONCAT('Donación DON-', DATE_FORMAT(@ahora - INTERVAL 8 HOUR, '%Y%m%d'), '-001'), 0, @ahora - INTERVAL 5 HOUR),
+-- Plaza Galerías: consumo diario de pollo (lote 16 agotado) y del resto de lotes
+(16, 5, 'Consumo', 8.00, NULL, 1, @hoy - INTERVAL 6 DAY + INTERVAL 13 HOUR),
+(16, 5, 'Consumo', 8.00, NULL, 1, @hoy - INTERVAL 5 DAY + INTERVAL 13 HOUR),
+(16, 5, 'Consumo', 8.00, NULL, 1, @hoy - INTERVAL 4 DAY + INTERVAL 13 HOUR),
+(16, 5, 'Consumo', 8.00, NULL, 1, @hoy - INTERVAL 3 DAY + INTERVAL 13 HOUR),
+(16, 5, 'Consumo', 8.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 13 HOUR),
+(13, 5, 'Consumo', 10.00, NULL, 1, @hoy - INTERVAL 1 DAY + INTERVAL 13 HOUR),
+(13, 5, 'Consumo', 8.00, NULL, 1, @ahora - INTERVAL 3 HOUR),
+(14, 5, 'Consumo', 5.00, NULL, 1, @hoy - INTERVAL 1 DAY + INTERVAL 15 HOUR),
+(17, 5, 'Consumo', 5.00, NULL, 1, @hoy - INTERVAL 3 DAY + INTERVAL 12 HOUR),
+(17, 5, 'Consumo', 5.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 12 HOUR),
+(17, 5, 'Consumo', 5.00, NULL, 1, @hoy - INTERVAL 1 DAY + INTERVAL 12 HOUR),
+(18, 5, 'Merma', 6.00, 'Mal olor al abrir el empaque', 0, @hoy - INTERVAL 2 DAY + INTERVAL 11 HOUR),
+(19, 5, 'Consumo', 6.00, NULL, 1, @hoy - INTERVAL 2 DAY + INTERVAL 14 HOUR),
+(19, 4, 'Donacion', 6.00, CONCAT('Donación DON-', DATE_FORMAT(@ahora - INTERVAL 30 HOUR, '%Y%m%d'), '-001'), 0, @ahora - INTERVAL 20 HOUR);
 
--- [v4] Ejemplo de ajuste por conteo físico: el sistema decía 80 kg y se contaron 78 kg.
+-- Ejemplos de corrección: un consumo capturado en el lote equivocado se cancela
+-- (no se borra) con un movimiento inverso hecho por el supervisor de cada sucursal.
 INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
-(6, 2, 'Ajuste', -2.00, 'Conteo físico semanal del congelador', 0, @hoy - INTERVAL 1 DAY + INTERVAL 19 HOUR);
-UPDATE `lotes` SET `cantidad_actual` = 78.00 WHERE `id_lote` = 6;
+(5, 3, 'Consumo', 6.00, NULL, 0, @hoy - INTERVAL 1 DAY + INTERVAL 14 HOUR);
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `id_movimiento_origen`, `fecha_movimiento`) VALUES
+(5, 2, 'Cancelacion', 6.00, 'Se capturó en el lote equivocado', 0, LAST_INSERT_ID(), @hoy - INTERVAL 1 DAY + INTERVAL 15 HOUR);
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
+(15, 5, 'Consumo', 5.00, NULL, 0, @hoy - INTERVAL 1 DAY + INTERVAL 16 HOUR);
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `id_movimiento_origen`, `fecha_movimiento`) VALUES
+(15, 4, 'Cancelacion', 5.00, 'Era del lote anterior (no se siguió el FEFO)', 0, LAST_INSERT_ID(), @hoy - INTERVAL 1 DAY + INTERVAL 17 HOUR);
+
+-- Ejemplos de ajuste por conteo físico en cada sucursal.
+INSERT INTO `movimientos_inventario` (`id_lote`, `id_usuario`, `tipo_movimiento`, `cantidad`, `motivo_merma`, `sugerido_por_fefo`, `fecha_movimiento`) VALUES
+(4, 2, 'Ajuste', -2.00, 'Conteo físico semanal del congelador: el sistema decía 70 kg y se contaron 68 kg', 0, @hoy - INTERVAL 1 DAY + INTERVAL 19 HOUR),
+(17, 4, 'Ajuste', -1.00, 'Conteo físico semanal del congelador: el sistema decía 65 kg y se contaron 64 kg', 0, @hoy - INTERVAL 1 DAY + INTERVAL 20 HOUR);
 
 -- ----------------------------------------------------------------------------
 -- 7. Lecturas de temperatura de las últimas 24 h (cada 10 min) del simulador IoT
---    * Equipo 1: falla hace ~20 h (5.8 - 6.4 °C por 30 min), ya resuelta.
---    * Equipo 4: falla actual (últimos 30 min fuera de rango) -> alerta abierta.
+--    Solo de las sucursales activas (Centro y Plaza Galerías).
+--    * Equipo 1 (Centro): falla hace ~20 h (5.8 - 6.4 °C por 30 min), ya resuelta.
+--    * Equipo 4 (Galerías): falla actual (últimos 30 min fuera de rango) -> alerta abierta.
+--    * Equipo 5 (Galerías): hace ~10 h dejó de enviar lecturas 50 min -> alerta "Sin señal" ya cerrada.
 -- ----------------------------------------------------------------------------
 INSERT INTO `lecturas_temperatura` (`id_equipo`, `temperatura_registrada`, `fecha_hora_lectura`, `fuera_de_rango`)
 WITH RECURSIVE pasos(n) AS (
@@ -180,7 +230,10 @@ valores AS (
                WHEN e.tipo_equipo = 'refrigeracion' THEN ROUND(2.4 + 0.9 * SIN(p.n / 7 + e.id_equipo), 1)
                ELSE ROUND(-20.5 + 1.2 * SIN(p.n / 5 + e.id_equipo), 1)
            END AS valor
-    FROM equipos_almacenamiento e CROSS JOIN pasos p
+    FROM equipos_almacenamiento e
+    JOIN sucursales s ON s.id_sucursal = e.id_sucursal AND s.activa = 1
+    CROSS JOIN pasos p
+    WHERE NOT (e.id_equipo = 5 AND p.n BETWEEN 59 AND 63)
 )
 SELECT id_equipo, valor, momento,
        CASE WHEN valor < temp_min_permitida OR valor > temp_max_permitida THEN 1 ELSE 0 END
@@ -188,31 +241,65 @@ FROM valores;
 
 -- ----------------------------------------------------------------------------
 -- 8. Alertas (RF-010, RF-011) e historial de atención (RF-012)
+--    Cada sucursal tiene alertas en distintos estados: abierta, reconocida,
+--    en atención y cerrada. El motor agrega solo las de caducidad que falten.
 -- ----------------------------------------------------------------------------
 INSERT INTO `alertas` (`id_alerta`, `id_sucursal`, `tipo_alerta`, `severidad`, `id_lote`, `id_equipo`, `descripcion`, `estado_alerta`, `fecha_creacion`) VALUES
-(1, 1, 'Caducidad', 'Media', 2, NULL, 'El lote está a 2 días o menos de vencer.', 'Abierta', @ahora - INTERVAL 8 HOUR),
+-- Centro
+(1, 1, 'Caducidad', 'Media', 2, NULL, CONCAT('El lote LOT-POLLO-', DATE_FORMAT(@hoy - INTERVAL 6 DAY, '%Y%m%d'), '-02 (Pollo crudo marinado) vence en 48 h.'), 'Reconocida', @ahora - INTERVAL 8 HOUR),
 (2, 1, 'Cadena_de_frio', 'Critica', NULL, 1, 'Refrigerador de Pollo Crudo 1 superó los 4.0 °C durante más de 15 min.', 'Cerrada', @ahora - INTERVAL 1205 MINUTE),
-(3, 1, 'Caducidad', 'Alta', 3, NULL, 'El lote se encuentra VENCIDO. Debe registrarse su baja como merma (RN-005).', 'Abierta', @hoy - INTERVAL 3 DAY),
+(3, 1, 'Caducidad', 'Alta', 3, NULL, CONCAT('El lote LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 10 DAY, '%Y%m%d'), '-01 (Leche entera) se encuentra VENCIDO. Debe registrarse su baja como merma (RN-005).'), 'Abierta', @hoy - INTERVAL 3 DAY),
+-- Plaza Galerías
 (4, 2, 'Cadena_de_frio', 'Critica', NULL, 4, 'Refrigerador General superó los 4.0 °C durante más de 15 min.', 'Abierta', @ahora - INTERVAL 10 MINUTE),
-(5, 4, 'Caducidad', 'Media', 10, NULL, 'El lote está a 2 días o menos de vencer.', 'Abierta', @ahora - INTERVAL 18 HOUR);
+(5, 2, 'Caducidad', 'Media', 14, NULL, CONCAT('El lote LOT-LACT-', DATE_FORMAT(@hoy - INTERVAL 5 DAY, '%Y%m%d'), '-22 (Leche entera) vence en 48 h.'), 'En_atencion', @ahora - INTERVAL 18 HOUR),
+(6, 2, 'Caducidad', 'Alta', 18, NULL, CONCAT('El lote LOT-PURE-', DATE_FORMAT(@hoy - INTERVAL 6 DAY, '%Y%m%d'), '-21 (Puré de papa) se encuentra VENCIDO. Debe registrarse su baja como merma (RN-005).'), 'Abierta', @hoy),
+(7, 2, 'Sin_senal', 'Alta', NULL, 5, 'Congelador Principal no envía lecturas desde hace más de 10 min.', 'Cerrada', @ahora - INTERVAL 620 MINUTE);
 
 INSERT INTO `historial_atencion_alertas` (`id_alerta`, `id_usuario`, `accion_tomada`, `comentario`, `fecha_registro`) VALUES
+(1, 2, 'Reconocer', 'Se dará salida primero a este lote (FEFO) y se pidió autorizar descuento.', @ahora - INTERVAL 450 MINUTE),
 (2, 2, 'Reconocer', 'Alerta detectada. Revisando empaque del motor del refrigerador.', @ahora - INTERVAL 1200 MINUTE),
 (2, 2, 'Atender', 'Técnico de mantenimiento en camino. Productos reubicados temporalmente.', @ahora - INTERVAL 1185 MINUTE),
-(2, 2, 'Cerrar', 'Se cambió el empaque; temperatura estable. Lotes revisados y liberados.', @ahora - INTERVAL 1110 MINUTE);
+(2, 2, 'Cerrar', 'Se cambió el empaque; temperatura estable. Lotes revisados y liberados.', @ahora - INTERVAL 1110 MINUTE),
+(5, 4, 'Reconocer', 'Lote revisado: buen estado. Se propone donar una parte.', @ahora - INTERVAL 17 HOUR),
+(5, 4, 'Atender', 'Propuesta de donación enviada al Banco de Alimentos; el resto se usará hoy.', @ahora - INTERVAL 3 HOUR),
+(7, 4, 'Reconocer', 'El sensor del congelador se desconectó al limpiar la cocina.', @ahora - INTERVAL 610 MINUTE),
+(7, 4, 'Cerrar', 'Sensor conectado de nuevo; las lecturas llegan normal y la temperatura no subió.', @ahora - INTERVAL 585 MINUTE);
 
 -- ----------------------------------------------------------------------------
 -- 9. Descuentos (RF-014) y donaciones (RF-015)
+--    El motor agrega solo las sugerencias PENDIENTES (10 % o 25 %) al arrancar.
 -- ----------------------------------------------------------------------------
-INSERT INTO `sugerencias_descuento` (`id_lote`, `porcentaje_sugerido`, `estado_autorizacion`, `id_supervisor_autoriza`, `fecha_sugerencia`, `fecha_respuesta`) VALUES
-(2, 10.00, 'Autorizado', 2, @ahora - INTERVAL 8 HOUR, @ahora - INTERVAL 7 HOUR);
+INSERT INTO `sugerencias_descuento` (`id_lote`, `porcentaje_sugerido`, `estado_autorizacion`, `id_supervisor_autoriza`, `motivo_rechazo`, `fecha_sugerencia`, `fecha_respuesta`) VALUES
+(2, 10.00, 'Autorizado', 2, NULL, @ahora - INTERVAL 8 HOUR, @ahora - INTERVAL 7 HOUR),
+(19, 10.00, 'Rechazado', 4, 'Se donará una parte al Comedor Comunitario Gaviotas', @ahora - INTERVAL 32 HOUR, @ahora - INTERVAL 31 HOUR);
 
-INSERT INTO `propuestas_donacion` (`id_donacion`, `folio_donacion`, `id_banco`, `id_supervisor`, `estado_propuesta`, `fecha_propuesta`) VALUES
-(1, CONCAT('DON-', DATE_FORMAT(@hoy, '%Y%m%d'), '-001'), 1, 2, 'Propuesta', @ahora - INTERVAL 6 HOUR);
+INSERT INTO `propuestas_donacion` (`id_donacion`, `folio_donacion`, `id_banco`, `id_supervisor`, `estado_propuesta`, `fecha_propuesta`, `fecha_confirmacion`) VALUES
+-- Centro: una ya entregada y una por confirmar
+(1, CONCAT('DON-', DATE_FORMAT(@ahora - INTERVAL 8 HOUR, '%Y%m%d'), '-001'), 1, 2, 'Confirmada', @ahora - INTERVAL 8 HOUR, @ahora - INTERVAL 5 HOUR),
+(2, CONCAT('DON-', DATE_FORMAT(@ahora - INTERVAL 8 HOUR, '%Y%m%d'), '-002'), 1, 2, 'Propuesta', @ahora - INTERVAL 6 HOUR, NULL),
+-- Plaza Galerías: una ya entregada y una por confirmar
+(3, CONCAT('DON-', DATE_FORMAT(@ahora - INTERVAL 30 HOUR, '%Y%m%d'), '-001'), 2, 4, 'Confirmada', @ahora - INTERVAL 30 HOUR, @ahora - INTERVAL 20 HOUR),
+(4, CONCAT('DON-', DATE_FORMAT(@ahora - INTERVAL 8 HOUR, '%Y%m%d'), '-003'), 1, 4, 'Propuesta', @ahora - INTERVAL 3 HOUR, NULL);
 
 INSERT INTO `detalle_donacion_lotes` (`id_donacion`, `id_lote`, `cantidad_donada`) VALUES
-(1, 2, 10.00);
+(1, 9, 12.00),
+(2, 2, 10.00),
+(3, 19, 6.00),
+(4, 14, 8.00);
 
--- Bitácora inicial (RNF-011)
-INSERT INTO `bitacora_auditoria` (`id_usuario`, `tabla_afectada`, `operacion`, `detalles`, `fecha_registro`) VALUES
-(NULL, 'todas', 'INSERT', 'Carga inicial de datos ficticios de prueba (script 02_datos_prueba.sql)', @ahora);
+-- ----------------------------------------------------------------------------
+-- 10. Bitácora (RNF-011): carga inicial y algunos ejemplos de cada sucursal
+-- ----------------------------------------------------------------------------
+INSERT INTO `bitacora_auditoria` (`id_usuario`, `tabla_afectada`, `operacion`, `detalles`, `origen`, `fecha_registro`) VALUES
+(NULL, 'todas', 'INSERT', 'Carga inicial de datos ficticios de prueba (script 02_datos_prueba.sql)', NULL, @ahora - INTERVAL 1 SECOND),
+(3, 'usuarios', 'LOGIN', 'Inicio de sesión', 'Escritorio', @ahora - INTERVAL 26 HOUR),
+(3, 'lotes', 'INSERT', 'Entrada del lote de ensalada de col (40 piezas)', 'Escritorio', @ahora - INTERVAL 26 HOUR + INTERVAL 5 MINUTE),
+(3, 'reportes', 'DENEGADO', 'Intento de abrir Reportes sin permiso', 'Escritorio', @ahora - INTERVAL 25 HOUR),
+(2, 'movimientos_inventario', 'INSERT', 'Cancelación de un consumo de 6 piezas: se capturó en el lote equivocado', 'Escritorio', @ahora - INTERVAL 24 HOUR),
+(2, 'sugerencias_descuento', 'UPDATE', 'Descuento del 10 % autorizado', 'Navegador', @ahora - INTERVAL 7 HOUR),
+(2, 'propuestas_donacion', 'UPDATE', 'Donación confirmada: 12 piezas de ensalada de col', 'Navegador', @ahora - INTERVAL 5 HOUR),
+(5, 'usuarios', 'LOGIN_FALLIDO', 'Contraseña incorrecta (quedan 2 intentos)', 'Navegador', @ahora - INTERVAL 27 HOUR),
+(5, 'usuarios', 'LOGIN', 'Inicio de sesión', 'Navegador', @ahora - INTERVAL 27 HOUR + INTERVAL 1 MINUTE),
+(4, 'movimientos_inventario', 'INSERT', 'Cancelación de un consumo de 5 kg: era del lote anterior', 'Escritorio', @ahora - INTERVAL 23 HOUR),
+(4, 'sugerencias_descuento', 'UPDATE', 'Descuento del 10 % rechazado: se donará una parte', 'Escritorio', @ahora - INTERVAL 31 HOUR),
+(4, 'propuestas_donacion', 'UPDATE', 'Donación confirmada: 6 piezas de ensalada de col', 'Escritorio', @ahora - INTERVAL 20 HOUR);

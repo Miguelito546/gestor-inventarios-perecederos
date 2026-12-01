@@ -27,7 +27,6 @@ def main():
     print(f"  Abre en tu navegador:  {url}")
     if cfg.PERMITIR_RED and ip_local():
         print(f"  Desde otro equipo o celular de la misma red:  http://{ip_local()}:{puerto}")
-    print("  Usuarios: admin / supervisor / empleado   Contraseña: Demo2026")
     print("  Para detener la aplicación presiona Ctrl + C\n")
     if "--sin-navegador" not in sys.argv:
         threading.Timer(1.5, webbrowser.open, (url,)).start()

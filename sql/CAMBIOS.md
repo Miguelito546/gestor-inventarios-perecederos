@@ -81,3 +81,11 @@ Pedido de la docente: mejor control del inventario, definir qué tipo de usuario
 - *Permisos por rol* y *Validar permisos* (solo Administrador): la matriz de permisos y una prueba automática que intenta cada acción con una cuenta de cada rol y compara con lo configurado, sin cambiar datos.
 - Los consumos y mermas cancelados ya no cuentan en el riesgo de merma (RF-004) ni en el reporte de mermas (RF-016).
 - *Términos y aviso de privacidad*: la primera vez que cada persona inicia sesión (y otra vez si cambia la versión) debe marcar «He leído y acepto» para continuar; si no acepta, cierra sesión. La aceptación queda en la bitácora y en *Usuarios* se ve quién falta. Los documentos completos y el *Manual de usuario* están en *Ayuda → Manual y avisos*, en pantalla y en PDF.
+
+
+## Versión 5: demostración en dos sucursales (diciembre 2026)
+
+1. **Dos sucursales completas**: Centro Villahermosa y Plaza Galerías tienen 3 equipos cada una y lotes en todos los estados (fresco, próximo a vencer con más y menos de 24 h, vencido, agotado, congelado y, en Galerías, retenido). También tienen lecturas de 24 h, alertas abiertas, reconocidas, en atención y cerradas (caducidad, cadena de frío y sin señal), descuentos autorizados y rechazados, donaciones propuestas y confirmadas, y movimientos de entrada, consumo, merma, ajuste y cancelación. Las existencias cuadran con los movimientos.
+2. **Sucursales 3 a 8 inactivas**: siguen registradas (RNF-010 pide al menos 8) pero sin lotes; no generan lecturas ni alertas. El administrador puede activarlas.
+3. **"Universidad" → "Las Américas"**: la sucursal 8 se confundía con Ciudad Industrial. Se cambió el nombre y la dirección sin cambiar su id, así que nada se rompe. En las bases que ya existen el cambio se hace solo al abrir la aplicación (`migrar_estructura()` en `app/bd.py`).
+4. Los equipos se renumeraron (1-3 Centro, 4-6 Galerías, 7-18 las demás). Para ver los datos nuevos en una base que ya existe: *Bitácora → Reiniciar datos de demostración*.

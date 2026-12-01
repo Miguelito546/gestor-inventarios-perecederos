@@ -36,18 +36,6 @@
       <p class="tenue nota">Tras {{ intentos }} intentos fallidos el acceso se bloquea {{ minutos_bloqueo }} minutos. Los intentos y los bloqueos quedan en la bitácora.</p>
     </form>
     <p class="tenue aviso-legal">Al entrar por primera vez se te pedirá aceptar los <a href="{{ url_for('legal.terminos') }}">Términos y condiciones</a> y el <a href="{{ url_for('legal.privacidad') }}">Aviso de privacidad</a>.</p>
-    <details class="tarjeta tenue">
-      <summary>Usuarios de prueba</summary>
-      <table class="tabla">
-        <tr><th>Usuario</th><th>Rol</th><th>Sucursal</th></tr>
-        <tr><td>admin</td><td>Administrador</td><td>Todas</td></tr>
-        <tr><td>supervisor</td><td>Supervisor</td><td>Centro</td></tr>
-        <tr><td>empleado</td><td>Empleado</td><td>Centro</td></tr>
-        <tr><td>supervisor2</td><td>Supervisor</td><td>Plaza Galerías</td></tr>
-        <tr><td>empleado2</td><td>Empleado</td><td>Plaza Galerías</td></tr>
-      </table>
-      <p>Contraseña de todos: <b>Demo2026</b></p>
-    </details>
   </section>
 </div>
 {% endblock %}
