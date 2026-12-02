@@ -1,6 +1,6 @@
 """Aplicación de escritorio: abre el prototipo en su propia ventana.
 
-Es el programa que se convierte en GestorInventarios.exe. También se puede probar con:
+Es el programa que se convierte en CeroMerma.exe. También se puede probar con:
     python escritorio.py
 
 Lee la conexión de conexion.ini (junto al .exe). Si no existe, lo crea a partir de la plantilla.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import configuracion as cfg
 
-TITULO = "Gestor de Inventarios Perecederos"
+TITULO = "CeroMerma"
 _RAIZ = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 log = logging.getLogger("escritorio")
 estado = {"url": None, "ventana": None, "guardados": set()}
@@ -119,22 +119,23 @@ ESTILO = """
 <style>
   :root { color-scheme: light dark; }
   body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid;
-         place-items: center; background: #f4f6f8; color: #1f2933; }
+         place-items: center; background: #f2f6f3; color: #101b15; }
   .caja { max-width: 640px; padding: 32px; background: #fff; border-radius: 12px;
-          box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+          box-shadow: 0 4px 20px rgba(16,27,21,.10); }
   h1 { font-size: 20px; margin: 0 0 12px; }
   p, li { line-height: 1.5; }
-  code { background: #eef1f4; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
-  .detalle { font-size: 13px; color: #52606d; background: #f8f9fa; padding: 10px; border-radius: 6px; }
-  button { font: inherit; padding: 8px 16px; margin: 8px 8px 0 0; border-radius: 6px; border: 1px solid #c62828;
-           background: #c62828; color: #fff; cursor: pointer; }
-  button.claro { background: #fff; color: #c62828; }
-  .giro { width: 36px; height: 36px; border: 4px solid #e0e0e0; border-top-color: #c62828; border-radius: 50%;
+  code { background: #e9f0ea; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+  .detalle { font-size: 13px; color: #4a5d50; background: #f7faf8; padding: 10px; border-radius: 6px; }
+  button { font: inherit; padding: 8px 16px; margin: 8px 8px 0 0; border-radius: 6px; border: 1px solid #2d5e40;
+           background: #2d5e40; color: #fff; cursor: pointer; }
+  button.claro { background: #fff; color: #2d5e40; }
+  .giro { width: 36px; height: 36px; border: 4px solid #d6e2d9; border-top-color: #2d5e40; border-radius: 50%;
           animation: g 1s linear infinite; margin: 0 auto 16px; }
   @keyframes g { to { transform: rotate(360deg); } }
   @media (prefers-color-scheme: dark) {
-    body { background: #111418; color: #e4e7eb; } .caja { background: #1b1f24; }
-    code, .detalle { background: #262b31; color: #cbd2d9; } button.claro { background: #1b1f24; }
+    body { background: #101b15; color: #e6efe7; } .caja { background: #1b2b21; }
+    code, .detalle { background: #284332; color: #c9dacb; } button.claro { background: #1b2b21; color: #a7c5a9; }
+    button { background: #527d61; border-color: #527d61; } .giro { border-color: #284332; border-top-color: #a7c5a9; }
   }
 </style>
 """
@@ -143,18 +144,19 @@ PANTALLA_CARGA = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <style>
   body {{ display: block; }}
   .marco {{ display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; width: 100vw; }}
-  .lat {{ border-right: 1px solid #dde3ea; padding: 20px 14px; background: #fff; }}
+  .lat {{ border-right: 1px solid #1b2b21; padding: 20px 14px; background: #101b15; }}
+  .lat .esq {{ background: #1b2b21; }}
   .area {{ padding: 24px; }}
-  .esq {{ position: relative; overflow: hidden; background: #e6eaf0; border-radius: 6px; margin-bottom: 10px; }}
+  .esq {{ position: relative; overflow: hidden; background: #e2ebe4; border-radius: 6px; margin-bottom: 10px; }}
   .esq::after {{ content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, #f3f5f8, transparent); animation: b 1.3s infinite; }}
+    background: linear-gradient(90deg, transparent, #f2f6f3, transparent); animation: b 1.3s infinite; }}
   @keyframes b {{ to {{ transform: translateX(100%); }} }}
   .fila {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 24px 0; }}
-  .estado {{ position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1b2430; color: #fff;
+  .estado {{ position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #101b15; color: #e6efe7;
     padding: 8px 16px; border-radius: 999px; font-size: 13px; }}
   @media (prefers-color-scheme: dark) {{
-    .lat {{ background: #141920; border-color: #2a313b; }} .esq {{ background: #232a33; }}
-    .esq::after {{ background: linear-gradient(90deg, transparent, #2d3540, transparent); }}
+    .lat {{ background: #0c1510; border-color: #1f3328; }} .esq, .lat .esq {{ background: #284332; }}
+    .esq::after {{ background: linear-gradient(90deg, transparent, #33523f, transparent); }}
   }}
   @media (max-width: 800px) {{ .marco {{ grid-template-columns: 1fr; }} .lat {{ display: none; }} }}
 </style></head>
@@ -280,10 +282,75 @@ def verificar():
     return 0 if not faltan else 1
 
 
+def mudar_base():
+    """CeroMerma.exe --mudar-base: copia todo de la base actual a la de [base_nueva] (app/mudanza.py)."""
+    import queue
+    import tkinter as tk
+    from tkinter import messagebox
+
+    from app import mudanza
+
+    raiz = tk.Tk()
+    raiz.title(TITULO + " · Mudar la base de datos")
+    raiz.geometry("620x320")
+    try:
+        raiz.iconbitmap(str(_RAIZ / "recursos" / "icono.ico"))
+    except Exception:  # noqa: BLE001
+        pass
+    raiz.withdraw()
+    nueva = mudanza._leer("base_nueva")
+    if not nueva:
+        messagebox.showerror(TITULO, "Primero agrega en conexion.ini la sección [base_nueva] con los datos de TiDB.\n\n"
+                                     "Los pasos están en LEEME.txt (sección «Mudar la base a TiDB»).")
+        raiz.destroy()
+        return 1
+    if not messagebox.askyesno(TITULO, f"Se copiarán TODOS los datos de la base actual ({cfg.DB_HOST}) a la base nueva "
+                                       f"({nueva['servidor']}).\n\nLo que ya exista en la base nueva se reemplazará. "
+                                       "La base actual no se modifica.\n\nCierra el programa en las demás computadoras "
+                                       "antes de continuar. ¿Continuar?"):
+        raiz.destroy()
+        return 1
+    raiz.deiconify()
+    texto = tk.Text(raiz, height=14, wrap="word", font=("Segoe UI", 10))
+    texto.pack(fill="both", expand=True, padx=12, pady=12)
+    avances = queue.Queue()
+    resultado = {}
+
+    def trabajar():
+        try:
+            mudanza.mudar(avances.put)
+            resultado["ok"] = True
+        except Exception as e:  # noqa: BLE001
+            log.exception("Falló la mudanza")
+            resultado["error"] = str(e)
+
+    hilo = threading.Thread(target=trabajar, daemon=True)
+    hilo.start()
+
+    def revisar():
+        while not avances.empty():
+            texto.insert("end", avances.get() + "\n")
+            texto.see("end")
+        if hilo.is_alive():
+            raiz.after(300, revisar)
+        elif "error" in resultado:
+            messagebox.showerror(TITULO, "No se completó la mudanza:\n\n" + resultado["error"])
+        else:
+            messagebox.showinfo(TITULO, "¡Listo! Los datos ya están en la base nueva y conexion.ini ya apunta a ella.\n\n"
+                                        "Copia este conexion.ini a las demás computadoras y abre el programa normalmente.")
+            raiz.destroy()
+
+    raiz.after(300, revisar)
+    raiz.mainloop()
+    return 0 if resultado.get("ok") else 1
+
+
 def main():
     configurar_registro()
     if "--verificar" in sys.argv:
         sys.exit(verificar())
+    if "--mudar-base" in sys.argv:
+        sys.exit(mudar_base())
     asegurar_conexion_ini()
     try:
         import webview

@@ -2,7 +2,7 @@
 
 Si la base de datos todavía no existe, la crea con los datos ficticios de prueba.
 Para recargar los datos de demostración desde cero:  python ejecutar.py --reiniciar
-(Para la ventana de escritorio, usa GestorInventarios.exe o:  python escritorio.py)
+(Para la ventana de escritorio, usa CeroMerma.exe o:  python escritorio.py)
 """
 import sys
 import threading
@@ -23,7 +23,7 @@ def main():
 
     puerto = puerto_libre(cfg.PUERTO_APP)
     url = f"http://localhost:{puerto}"
-    print("\n  Gestor de Inventarios Perecederos - prototipo v2")
+    print("\n  CeroMerma - prototipo v2")
     print(f"  Abre en tu navegador:  {url}")
     if cfg.PERMITIR_RED and ip_local():
         print(f"  Desde otro equipo o celular de la misma red:  http://{ip_local()}:{puerto}")

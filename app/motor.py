@@ -150,7 +150,7 @@ def revisar_tendencias(base):
             "INSERT INTO alertas (id_sucursal, tipo_alerta, severidad, id_equipo, descripcion) "
             "VALUES (%s, 'Prediccion_frio', 'Media', %s, %s)",
             (e["id_sucursal"], e["id_equipo"],
-             f"La IA detectó que la temperatura de {e['nombre_equipo']} {r['sentido']} "
+             f"Se detectó que la temperatura de {e['nombre_equipo']} {r['sentido']} "
              f"{abs(r['pendiente']) * 60:.1f} °C por hora (última lectura {r['ultima']:.1f} °C). "
              f"Si sigue así, saldrá de su rango ({r['limite']:.1f} °C) en unos {r['minutos']} min. "
              "Revisa la puerta, el empaque y el motor."),

@@ -10,7 +10,7 @@ ICONOS = {
     "trazabilidad": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     "descuentos": '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     "donaciones": '<path d="M12 21s-7-4.4-9.3-9A5 5 0 0 1 12 6.5 5 5 0 0 1 21.3 12C19 16.6 12 21 12 21z"/>',
-    "ia": '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+    "ia": '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',  # predicción: línea de tendencia
     "reportes": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     "catalogos": '<path d="M4 5h16M4 12h16M4 19h10"/>',
     "simulador": '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',

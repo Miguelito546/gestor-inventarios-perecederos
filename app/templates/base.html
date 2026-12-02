@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>{% block titulo %}Inicio{% endblock %} · Gestor de Inventarios Perecederos</title>
+  <title>{% block titulo %}Inicio{% endblock %} · CeroMerma</title>
   <script>
     // Aplica el tema guardado antes de pintar la página (evita un destello de color)
     try { const t = localStorage.getItem('tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) {}
   </script>
-  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
-  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icono-180.png') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2" sizes="any">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/ceromerma-180.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
 </head>
 <body{% if u and not sin_menu %} data-cambios="{{ url_for('panel.cambios') }}" data-huella="{{ huella_actual() }}"{% if request.method == 'GET' %} data-recargable{% endif %}{% endif %}>
@@ -23,7 +23,7 @@
 {%- endmacro %}
 <div class="marco">
   <aside class="lateral" id="menu-lateral" aria-label="Menú principal">
-    <a class="marca" href="{{ url_for('panel.inicio') }}"><img src="{{ url_for('static', filename='img/icono-64.png') }}" alt="" width="40" height="40"><span><b>Gestor de Inventarios</b><small>Perecederos</small></span></a>
+    <a class="marca" href="{{ url_for('panel.inicio') }}"><img src="{{ url_for('static', filename='img/ceromerma-64.png') }}" alt="" width="40" height="40"><span><b>CeroMerma</b><small>Inventarios perecederos</small></span></a>
     <nav class="menu">
       <span class="menu-grupo">General</span>
       {{ enlace('panel.inicio', 'Inicio', 'inicio', ep == 'panel.inicio') }}
@@ -39,7 +39,7 @@
       {% set sup = [('trazabilidad.ver', 'trazabilidad.buscar', 'Trazabilidad', 'trazabilidad', ep.startswith('trazabilidad')),
                     ('aprovechamiento.autorizar', 'aprovechamiento.descuentos', 'Descuentos', 'descuentos', ep == 'aprovechamiento.descuentos'),
                     ('aprovechamiento.autorizar', 'aprovechamiento.donaciones', 'Donaciones', 'donaciones', ep == 'aprovechamiento.donaciones'),
-                    ('ia.prediccion', 'prediccion.ver', 'Predicción (IA)', 'ia', ep == 'prediccion.ver'),
+                    ('ia.prediccion', 'prediccion.ver', 'Predicción', 'ia', ep == 'prediccion.ver'),
                     ('reportes.generar', 'reportes.generar_reporte', 'Reportes', 'reportes', ep.startswith('reportes')),
                     ('catalogos.editar', 'inventario.catalogos', 'Catálogos', 'catalogos', ep == 'inventario.catalogos'),
                     ('simulador.usar', 'monitoreo.control_simulador', 'Simulador IoT', 'simulador', ep == 'monitoreo.control_simulador')] %}

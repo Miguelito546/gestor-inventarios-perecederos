@@ -1,4 +1,4 @@
-# Genera GestorInventarios.exe en una computadora Windows de GitHub.
+# Genera CeroMerma.exe en una computadora Windows de GitHub.
 # - En cada cambio se puede descargar desde la pestaña Actions (artefacto).
 # - Al cambiar la rama main, además se publica en Releases como "Versión para Windows".
 name: Generar ejecutable para Windows
@@ -24,13 +24,13 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements-escritorio.txt
 
-      - name: Generar GestorInventarios.exe
-        run: pyinstaller --noconfirm --clean GestorInventarios.spec
+      - name: Generar CeroMerma.exe
+        run: pyinstaller --noconfirm --clean CeroMerma.spec
 
       - name: Verificar que el .exe trae todo
         shell: pwsh
         run: |
-          $p = Start-Process dist\GestorInventarios.exe -ArgumentList '--verificar' -Wait -PassThru
+          $p = Start-Process dist\CeroMerma.exe -ArgumentList '--verificar' -Wait -PassThru
           Get-Content dist\verificacion.txt
           Remove-Item dist\verificacion.txt, dist\gestor.log -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { exit 1 }
@@ -42,9 +42,9 @@ jobs:
           choco install mariadb -y --no-progress | Out-Null
           $prueba = "$env:RUNNER_TEMP\prueba"
           New-Item -ItemType Directory $prueba | Out-Null
-          Copy-Item dist\GestorInventarios.exe $prueba
+          Copy-Item dist\CeroMerma.exe $prueba
           "[base_datos]`nservidor = 127.0.0.1`npuerto = 3306`nusuario = root`ncontrasena =`nnombre_base = kfc_inventory_db`nssl = no" | Set-Content "$prueba\conexion.ini"
-          $app = Start-Process "$prueba\GestorInventarios.exe" -PassThru
+          $app = Start-Process "$prueba\CeroMerma.exe" -PassThru
           Start-Sleep -Seconds 45
           Get-Content "$prueba\gestor.log"
           $r = Invoke-WebRequest http://127.0.0.1:5000/login -UseBasicParsing
@@ -55,15 +55,16 @@ jobs:
       - name: Armar el paquete
         shell: pwsh
         run: |
-          New-Item -ItemType Directory paquete\GestorInventarios | Out-Null
-          Copy-Item dist\GestorInventarios.exe paquete\GestorInventarios\
-          Copy-Item conexion.ejemplo.ini paquete\GestorInventarios\conexion.ini
-          Copy-Item LEEME_WINDOWS.txt paquete\GestorInventarios\LEEME.txt
-          Compress-Archive paquete\GestorInventarios GestorInventarios_Windows.zip
+          New-Item -ItemType Directory paquete\CeroMerma | Out-Null
+          Copy-Item dist\CeroMerma.exe paquete\CeroMerma\
+          Copy-Item conexion.ejemplo.ini paquete\CeroMerma\conexion.ini
+          Copy-Item LEEME_WINDOWS.txt paquete\CeroMerma\LEEME.txt
+          Copy-Item mudar_base.bat paquete\CeroMerma\
+          Compress-Archive paquete\CeroMerma CeroMerma_Windows.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GestorInventarios_Windows
+          name: CeroMerma_Windows
           path: paquete/
 
       - name: Publicar en Releases (solo rama main)
@@ -73,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete version-windows -y --cleanup-tag 2>$null
-          gh release create version-windows GestorInventarios_Windows.zip `
+          gh release create version-windows CeroMerma_Windows.zip `
             --title "Versión para Windows (más reciente)" `
-            --notes "Descarga GestorInventarios_Windows.zip, descomprímelo, llena conexion.ini y abre GestorInventarios.exe. Generado del commit $env:GITHUB_SHA." `
+            --notes "Descarga CeroMerma_Windows.zip, descomprímelo, llena conexion.ini y abre CeroMerma.exe. Generado del commit $env:GITHUB_SHA." `
             --target $env:GITHUB_SHA

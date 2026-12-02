@@ -65,7 +65,7 @@ def generar(tipo, id_sucursal, desde, hasta):
         for r in filas:
             conteo[r["tipo_alerta"]] = conteo.get(r["tipo_alerta"], 0) + 1
         nombres = {"Cadena_de_frio": "Cadena de frío", "Sin_senal": "Sin señal", "Caducidad": "Caducidad",
-                   "Prediccion_frio": "Riesgo de falla de frío (IA)"}
+                   "Prediccion_frio": "Riesgo de falla de frío"}
         return (["Sucursal", "Id", "Tipo", "Severidad", "Estado", "Descripción", "Fecha"],
                 [[r["sucursal"], r["id_alerta"], nombres.get(r["tipo_alerta"], r["tipo_alerta"]), r["severidad"],
                   r["estado_alerta"].replace("_", " "), r["descripcion"], f_(r["fecha_creacion"])] for r in filas],

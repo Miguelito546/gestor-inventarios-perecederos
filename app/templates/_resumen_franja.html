@@ -1,0 +1,37 @@
+{# Franja del resumen del día en Inicio: una línea con lo más urgente y un panel lateral con todo el resumen #}
+{% set urgentes = resumen.frases|selectattr(0, 'in', ['rojo', 'naranja'])|list %}
+{% set primera = (urgentes or resumen.frases)[0] %}
+<section class="franja-resumen {{ 'urgente' if urgentes }}" aria-labelledby="t-franja-resumen">
+  <span class="franja-icono" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">{{ iconos['ia']|safe }}</svg></span>
+  <div class="franja-texto">
+    <h2 id="t-franja-resumen">Resumen del día
+      <span class="etiqueta {{ 'rojo' if urgentes else 'verde' }}">{{ resumen.frases|length }} aviso{{ 's' if resumen.frases|length != 1 }}{% if urgentes %} · {{ urgentes|length }} urgente{{ 's' if urgentes|length != 1 }}{% endif %}</span></h2>
+    <p class="{{ primera[0] }}">{{ primera[1] }}</p>
+  </div>
+  <button class="btn" type="button" data-abrir-resumen aria-haspopup="dialog" aria-controls="panel-resumen">Ver resumen</button>
+</section>
+<dialog class="panel-lateral" id="panel-resumen" aria-labelledby="t-panel-resumen">
+  <div class="panel-cabecera">
+    <h2 id="t-panel-resumen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{{ iconos['ia']|safe }}</svg> Resumen del día</h2>
+    <button class="btn fantasma icono" type="button" data-cerrar-resumen aria-label="Cerrar resumen" title="Cerrar (Esc)">✕</button>
+  </div>
+  <div class="panel-cuerpo">
+    <ul class="frases-ia">
+      {% for color, texto in resumen.frases %}<li class="{{ color }}">{{ texto }}</li>{% endfor %}
+    </ul>
+    <p class="tenue nota">Lo redacta el sistema con el pronóstico de consumo de las últimas 4 semanas, las caducidades y las alertas. Se actualiza cada vez que abres Inicio.</p>
+  </div>
+  {% if puede('ia.prediccion') %}<div class="panel-pie"><a class="btn claro" href="{{ url_for('prediccion.ver') }}">Ver predicción completa</a></div>{% endif %}
+</dialog>
+<script>
+(() => {
+  const panel = document.getElementById('panel-resumen');
+  const abrir = document.querySelector('[data-abrir-resumen]');
+  if (!panel || !abrir) return;
+  abrir.addEventListener('click', () => panel.showModal());
+  panel.querySelector('[data-cerrar-resumen]').addEventListener('click', () => panel.close());
+  // Clic fuera del panel (en el fondo oscuro) también lo cierra
+  panel.addEventListener('click', e => { if (e.target === panel) panel.close(); });
+  panel.addEventListener('close', () => abrir.focus());
+})();
+</script>
