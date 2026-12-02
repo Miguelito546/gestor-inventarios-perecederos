@@ -259,10 +259,10 @@ FROM combos c JOIN dias d ON FLOOR((d.d - 1) / 7) + 1 >= c.desde;
 
 INSERT INTO `lotes` (`id_lote`, `codigo_lote`, `id_insumo`, `id_proveedor`, `id_sucursal`, `id_equipo`, `cantidad_inicial`, `cantidad_actual`, `fecha_recepcion`, `fecha_caducidad`, `estado_lote`, `riesgo_merma`, `id_usuario_registro`)
 SELECT `id_lote`,
-       CONCAT('LOT-', MIN(`prefijo`), '-', DATE_FORMAT(@hoy - INTERVAL (`semana` * 7) DAY, '%Y%m%d'), '-H', `id_sucursal`),
+       CONCAT('LOT-', MIN(`prefijo`), '-', DATE_FORMAT(DATE_SUB(@hoy, INTERVAL `semana` * 7 DAY), '%Y%m%d'), '-H', `id_sucursal`),
        MIN(`id_insumo`), MIN(`id_proveedor`), MIN(`id_sucursal`), MIN(`id_equipo`), SUM(`cantidad`), 0.00,
-       @hoy - INTERVAL (`semana` * 7) DAY + INTERVAL 7 HOUR,
-       @hoy - INTERVAL (`semana` * 7) DAY + INTERVAL 9 DAY + INTERVAL 86399 SECOND,
+       DATE_ADD(DATE_SUB(@hoy, INTERVAL `semana` * 7 DAY), INTERVAL 7 HOUR),
+       DATE_ADD(DATE_SUB(@hoy, INTERVAL `semana` * 7 DAY), INTERVAL 9 * 86400 + 86399 SECOND),
        'Fresco', 'Sin datos', MIN(`id_usuario`)
 FROM `tmp_historial` GROUP BY `id_lote`, `semana`, `id_sucursal`;
 
