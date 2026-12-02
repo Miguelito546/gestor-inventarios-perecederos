@@ -1,5 +1,5 @@
 /* =========================================================================
-   Gestor de Inventarios Perecederos · hoja de estilos
+   CeroMerma · hoja de estilos
    1. Tokens de diseño (colores, tipografía, espaciados, bordes, sombras)
    2. Modo oscuro
    3. Base y accesibilidad
@@ -479,7 +479,8 @@ tr.tenue td { color: var(--c-texto-tenue); }
   background: radial-gradient(120% 90% at 0% 0%, #284332 0%, #1b2b21 45%, #101b15 100%); color: #e6efe7;
 }
 .login-marca img { width: 120px; height: 120px; border-radius: 50%; box-shadow: 0 0 0 6px rgba(167, 197, 169, .18), 0 12px 32px rgba(0, 0, 0, .35); }
-.login-marca h1 { font-size: var(--fs-2xl); margin: 0 0 var(--sp-2); }
+.login-marca h1 { font-size: 2.5rem; letter-spacing: -.02em; margin: 0 0 var(--sp-1); }
+.login-marca p.login-lema { color: #e6efe7; font-size: 1.3rem; font-weight: var(--fw-medio); font-style: italic; margin: 0 0 var(--sp-3); }
 .login-marca p { color: #a7c5a9; font-size: var(--fs-lg); margin: 0; }
 .login-puntos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .login-puntos li { display: flex; align-items: center; gap: var(--sp-3); }

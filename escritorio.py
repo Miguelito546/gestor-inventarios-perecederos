@@ -1,6 +1,6 @@
 """Aplicación de escritorio: abre el prototipo en su propia ventana.
 
-Es el programa que se convierte en GestorInventarios.exe. También se puede probar con:
+Es el programa que se convierte en CeroMerma.exe. También se puede probar con:
     python escritorio.py
 
 Lee la conexión de conexion.ini (junto al .exe). Si no existe, lo crea a partir de la plantilla.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import configuracion as cfg
 
-TITULO = "Gestor de Inventarios Perecederos"
+TITULO = "CeroMerma"
 _RAIZ = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 log = logging.getLogger("escritorio")
 estado = {"url": None, "ventana": None, "guardados": set()}
@@ -283,7 +283,7 @@ def verificar():
 
 
 def mudar_base():
-    """GestorInventarios.exe --mudar-base: copia todo de la base actual a la de [base_nueva] (app/mudanza.py)."""
+    """CeroMerma.exe --mudar-base: copia todo de la base actual a la de [base_nueva] (app/mudanza.py)."""
     import queue
     import tkinter as tk
     from tkinter import messagebox

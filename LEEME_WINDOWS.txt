@@ -1,5 +1,5 @@
-GESTOR DE INVENTARIOS PERECEDEROS - Versión para Windows
-=========================================================
+CEROMERMA - Versión para Windows
+================================
 
 1. Descomprime esta carpeta donde quieras (por ejemplo, en Documentos).
    No hace falta instalar Python ni MariaDB.
@@ -8,7 +8,7 @@ GESTOR DE INVENTARIOS PERECEDEROS - Versión para Windows
    de datos compartida (los mismos en TODAS las computadoras).
    Si usas la base en la nube (TiDB Cloud o Aiven), pon también "ssl = si".
 
-3. Da doble clic en GestorInventarios.exe.
+3. Da doble clic en CeroMerma.exe.
    - La primera vez, Windows puede mostrar "Windows protegió tu PC":
      da clic en "Más información" y luego en "Ejecutar de todas formas".
    - Si Windows pregunta por el firewall, permite el acceso (sirve para

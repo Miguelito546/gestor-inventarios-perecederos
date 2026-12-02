@@ -7,7 +7,7 @@ MySQL, MariaDB o TiDB.
 Cómo se usa (los pasos completos están en el README, sección «Mudar la base a TiDB»):
 1. En conexion.ini, la sección [base_datos] tiene la base actual (Aiven) y la sección
    [base_nueva] los datos de TiDB.
-2. Se ejecuta «GestorInventarios.exe --mudar-base» (o mudar_base.bat), o bien
+2. Se ejecuta «CeroMerma.exe --mudar-base» (o mudar_base.bat), o bien
    «python -m app.mudanza» desde la carpeta del proyecto.
 3. Al terminar sin errores, conexion.ini queda apuntando a TiDB; los datos de Aiven se
    guardan en [base_anterior] y se deja una copia del archivo en conexion.ini.respaldo.

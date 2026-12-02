@@ -2,7 +2,7 @@
 Configuración del prototipo.
 
 Los datos de conexión a la base de datos se leen del archivo **conexion.ini**, que va
-junto a GestorInventarios.exe (o en la carpeta del proyecto si se ejecuta con Python).
+junto a CeroMerma.exe (o en la carpeta del proyecto si se ejecuta con Python).
 Si no existe, se usan los valores de abajo (MariaDB local en el puerto 3307).
 
 Prioridad: variables de entorno  >  conexion.ini  >  valores por defecto de este archivo.

@@ -1,14 +1,14 @@
-# Gestor Inteligente de Inventarios y Trazabilidad de Productos Perecederos
+# CeroMerma · Gestor Inteligente de Inventarios y Trazabilidad de Productos Perecederos
 
 Prototipo v2 de la aplicación descrita en la SRS v0.2 (Equipo 1, Fundamentos de Ingeniería de Software, ITVH).
-Es una aplicación de escritorio para Windows (**GestorInventarios.exe**) hecha con Python + Flask, con una **base de datos MariaDB/MySQL compartida** por todas las computadoras. También se puede abrir en el navegador, en computadora o celular.
+Es una aplicación de escritorio para Windows (**CeroMerma.exe**) hecha con Python + Flask, con una **base de datos MariaDB/MySQL compartida** por todas las computadoras. También se puede abrir en el navegador, en computadora o celular.
 Usa solo **datos ficticios** (RNF-013) y un **simulador IoT** para las temperaturas.
 
 ---
 
 ## 1. Cómo funciona
 
-- **GestorInventarios.exe** abre la aplicación completa en su propia ventana de Windows. No hace falta instalar Python.
+- **CeroMerma.exe** abre la aplicación completa en su propia ventana de Windows. No hace falta instalar Python.
 - Todas las computadoras se conectan a **una sola base de datos compartida** (en la nube con Aiven, o en una PC de la red local). Por eso todos ven los mismos usuarios, lotes y alertas.
 - Mientras el .exe está abierto, la aplicación también se puede usar desde el **navegador** de esa PC (menú *Opciones → Abrir también en el navegador*) o desde un celular de la misma red Wi-Fi.
 - Aunque haya varias computadoras abiertas, los procesos automáticos (estados, alertas, simulador IoT) corren en **una sola** a la vez. Si esa se cierra, otra toma el turno sola en menos de un minuto.
@@ -73,7 +73,7 @@ La prueba de Aiven se apaga cuando se acaban los créditos. Para pasar **todos**
 1. Crea el clúster de TiDB (pasos 1 a 4 de la *Opción B*). No hace falta crear la base `gestor`: la mudanza la crea.
 2. Cierra el programa en todas las computadoras.
 3. En `conexion.ini`, deja `[base_datos]` con los datos de Aiven y agrega (o quita los `;` del ejemplo) la sección `[base_nueva]` con los datos de TiDB, igual que en la *Opción B*.
-4. Abre **`mudar_base.bat`** (o `GestorInventarios.exe --mudar-base`; desde el código: `python -m app.mudanza`).
+4. Abre **`mudar_base.bat`** (o `CeroMerma.exe --mudar-base`; desde el código: `python -m app.mudanza`).
 5. La herramienta crea las tablas en TiDB, copia cada tabla, compara cuántas filas hay en las dos bases y, si todo coincide, cambia `conexion.ini`: `[base_datos]` queda con TiDB, Aiven queda en `[base_anterior]` y el archivo anterior se guarda en `conexion.ini.respaldo`. **La base de Aiven solo se lee, nunca se modifica**, así que si algo falla se puede repetir.
 6. Copia el nuevo `conexion.ini` a las demás computadoras.
 
@@ -83,10 +83,10 @@ Código: `app/mudanza.py` (probado de MySQL 8 a TiDB 8.5).
 
 ## 3. Descargar y abrir el .exe (Windows)
 
-1. En GitHub, entra a **Releases → Versión para Windows** y descarga **GestorInventarios_Windows.zip**.
+1. En GitHub, entra a **Releases → Versión para Windows** y descarga **CeroMerma_Windows.zip**.
    (Cada cambio también deja el .zip en la pestaña **Actions → Generar ejecutable para Windows → Artifacts**.)
-2. Descomprímelo. Trae `GestorInventarios.exe`, `conexion.ini` y `LEEME.txt`.
-3. Llena `conexion.ini` (paso 2) y da doble clic en **GestorInventarios.exe**.
+2. Descomprímelo. Trae `CeroMerma.exe`, `conexion.ini` y `LEEME.txt`.
+3. Llena `conexion.ini` (paso 2) y da doble clic en **CeroMerma.exe**.
    - Si Windows muestra *"Windows protegió tu PC"*: **Más información → Ejecutar de todas formas** (pasa con todo programa sin firma digital).
    - Si pregunta por el firewall, permite el acceso (sirve para entrar desde el celular).
 4. Si no conecta, la ventana explica qué revisar y tiene un botón para abrir `conexion.ini`. Los detalles quedan en `gestor.log`.
@@ -99,7 +99,7 @@ Requisitos: Windows 10 u 11 (ya traen el componente WebView2 que usa la ventana)
 2. Copia `conexion.ejemplo.ini` como **`conexion.ini`** y llénalo (paso 2). Si no existe, se usa MariaDB local en el puerto 3307 con el usuario `root` sin contraseña.
 3. **`iniciar.bat`** abre la aplicación en el navegador (`http://localhost:5000`). Para la ventana de escritorio: `python escritorio.py` (requiere `pip install pywebview`).
 
-Para generar el .exe en tu propia PC: `pip install -r requirements-escritorio.txt` y luego `pyinstaller GestorInventarios.spec`. Queda en `dist\`.
+Para generar el .exe en tu propia PC: `pip install -r requirements-escritorio.txt` y luego `pyinstaller CeroMerma.spec`. Queda en `dist\`.
 
 > Si antes escribiste tu contraseña de MariaDB en `configuracion.py`, ahora va en `conexion.ini`.
 
@@ -181,7 +181,7 @@ Desde el celular (misma red Wi-Fi, con el .exe abierto en una PC): abre `http://
 | RF-017, RF-018, bitácora, permisos por rol y validación | `app/modulos/administracion.py`, `app/permisos.py` |
 | Movimientos (kardex), ajuste por conteo y cancelación | `app/modulos/movimientos.py` |
 | Diseño: tokens (colores, tipografía, espacios), modo oscuro, responsive y estados de carga/vacío/error | `app/static/css/estilos.css`, `app/static/js/interfaz.js`, `app/templates/base.html` |
-| Ventana de escritorio (.exe) y arranque | `escritorio.py`, `GestorInventarios.spec`, `app/arranque.py`, `.github/workflows/generar-exe.yml` |
+| Ventana de escritorio (.exe) y arranque | `escritorio.py`, `CeroMerma.spec`, `app/arranque.py`, `.github/workflows/generar-exe.yml` |
 | Conexión a la base compartida y turnos entre computadoras | `conexion.ini`, `configuracion.py`, `app/bd.py` |
 | Base de datos (estructura, datos, consultas) | `sql/` (los cambios respecto al script original están en `sql/CAMBIOS.md`) |
 

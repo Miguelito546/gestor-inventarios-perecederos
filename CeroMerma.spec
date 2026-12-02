@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Receta de PyInstaller para generar GestorInventarios.exe:
-#     pyinstaller GestorInventarios.spec
+# Receta de PyInstaller para generar CeroMerma.exe:
+#     pyinstaller CeroMerma.spec
 from PyInstaller.utils.hooks import collect_submodules
 
 a = Analysis(
@@ -24,7 +24,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="GestorInventarios",
+    name="CeroMerma",
     debug=False,
     strip=False,
     upx=False,
