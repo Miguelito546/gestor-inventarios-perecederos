@@ -6,7 +6,7 @@
     <p>Esto es lo que pasa hoy en {{ u.sucursal or 'la sucursal seleccionada' }} · {{ ahora|fecha }}. Entraste como <b>{{ u.username }}</b> · {{ u.rol }}.</p></div>
 </div>
 
-{% if resumen_ia %}{% with resumen = resumen_ia %}{% include "_resumen_ia.html" %}{% endwith %}{% endif %}
+{% if resumen_ia and resumen_ia.frases %}{% with resumen = resumen_ia %}{% include "_resumen_franja.html" %}{% endwith %}{% endif %}
 
 <section class="seccion" aria-labelledby="t-acciones">
   <h2 id="t-acciones">¿Qué quieres hacer?</h2>
