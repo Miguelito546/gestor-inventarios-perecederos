@@ -314,7 +314,7 @@ PRUEBAS = [
     ("Autorizar un descuento", "GET", "aprovechamiento.descuentos", {}, None, ["aprovechamiento.autorizar"]),
     ("Proponer una donación", "GET", "aprovechamiento.donaciones", {}, None, ["aprovechamiento.autorizar"]),
     ("Consultar trazabilidad", "GET", "trazabilidad.buscar", {}, None, ["trazabilidad.ver"]),
-    ("Ver predicción con IA", "GET", "prediccion.ver", {}, None, ["ia.prediccion"]),
+    ("Ver predicción de consumo", "GET", "prediccion.ver", {}, None, ["ia.prediccion"]),
     ("Generar reportes", "GET", "reportes.generar_reporte", {}, None, ["reportes.generar"]),
     ("Editar catálogos", "GET", "inventario.catalogos", {}, None, ["catalogos.editar"]),
     ("Usar el simulador IoT", "GET", "monitoreo.control_simulador", {}, None, ["simulador.usar"]),

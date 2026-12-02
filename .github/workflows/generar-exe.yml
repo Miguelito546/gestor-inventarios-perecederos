@@ -59,6 +59,7 @@ jobs:
           Copy-Item dist\GestorInventarios.exe paquete\GestorInventarios\
           Copy-Item conexion.ejemplo.ini paquete\GestorInventarios\conexion.ini
           Copy-Item LEEME_WINDOWS.txt paquete\GestorInventarios\LEEME.txt
+          Copy-Item mudar_base.bat paquete\GestorInventarios\
           Compress-Archive paquete\GestorInventarios GestorInventarios_Windows.zip
 
       - uses: actions/upload-artifact@v4

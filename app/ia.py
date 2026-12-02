@@ -269,7 +269,7 @@ def resumen_dia(base, id_sucursal, ahora=None):
         frases.append(("rojo", f"Hay {criticas} alerta{'s' if criticas > 1 else ''} crítica{'s' if criticas > 1 else ''} "
                                "de cadena de frío: revísala{} primero.".format("s" if criticas > 1 else "")))
     if preventivas:
-        frases.append(("naranja", f"La IA ve {preventivas} equipo{'s' if preventivas > 1 else ''} con la temperatura "
+        frases.append(("naranja", f"Hay {preventivas} equipo{'s' if preventivas > 1 else ''} con la temperatura "
                                   "cambiando rápido: revisa puertas y empaques antes de que salga de rango."))
 
     # Consumo esperado hoy
@@ -326,7 +326,7 @@ def resumen_dia(base, id_sucursal, ahora=None):
         pedidos.sort(key=lambda x: -(x["pedido"] / x["promedio"] if x["promedio"] else 0))  # lo más urgente primero
         texto = ", ".join(f"{_cant(x['pedido'], x['unidad'])} de {x['insumo'].lower()}" for x in pedidos[:4])
         if len(pedidos) > 4:
-            texto += f" y {len(pedidos) - 4} producto{'s' if len(pedidos) > 5 else ''} más (ver «Predicción (IA)»)"
+            texto += f" y {len(pedidos) - 4} producto{'s' if len(pedidos) > 5 else ''} más (ver «Predicción»)"
         frases.append(("verde", "Pedido sugerido para mañana: " + texto + "."))
     elif insumos:
         frases.append(("verde", "No hace falta pedir producto mañana: las existencias alcanzan."))

@@ -429,8 +429,8 @@ INSERT INTO `alertas` (`id_alerta`, `id_sucursal`, `tipo_alerta`, `severidad`, `
 (6, 2, 'Caducidad', 'Alta', 18, NULL, CONCAT('El lote LOT-PURE-', DATE_FORMAT(@hoy - INTERVAL 6 DAY, '%Y%m%d'), '-21 (Puré de papa) se encuentra VENCIDO. Debe registrarse su baja como merma (RN-005).'), 'Abierta', @hoy),
 (7, 2, 'Sin_senal', 'Alta', NULL, 5, 'Congelador Principal no envía lecturas desde hace más de 10 min.', 'Cerrada', @ahora - INTERVAL 620 MINUTE),
 -- [v5] Avisos preventivos de la IA (Riesgo de falla de frío)
-(8, 1, 'Prediccion_frio', 'Media', NULL, 3, 'La IA detectó que la temperatura de Refrigerador de Ensaladas y Lácteos sube 3.5 °C por hora (última lectura 3.7 °C). Si sigue así, saldrá de su rango (4.0 °C) en unos 5 min. Revisa la puerta, el empaque y el motor.', 'Abierta', @ahora - INTERVAL 1 MINUTE),
-(9, 2, 'Prediccion_frio', 'Media', NULL, 4, 'La IA detectó que la temperatura de Refrigerador General sube 2.4 °C por hora (última lectura 3.8 °C). Si sigue así, saldrá de su rango (4.0 °C) en unos 5 min. Revisa la puerta, el empaque y el motor.', 'Cerrada', @ahora - INTERVAL 50 MINUTE);
+(8, 1, 'Prediccion_frio', 'Media', NULL, 3, 'Se detectó que la temperatura de Refrigerador de Ensaladas y Lácteos sube 3.5 °C por hora (última lectura 3.7 °C). Si sigue así, saldrá de su rango (4.0 °C) en unos 5 min. Revisa la puerta, el empaque y el motor.', 'Abierta', @ahora - INTERVAL 1 MINUTE),
+(9, 2, 'Prediccion_frio', 'Media', NULL, 4, 'Se detectó que la temperatura de Refrigerador General sube 2.4 °C por hora (última lectura 3.8 °C). Si sigue así, saldrá de su rango (4.0 °C) en unos 5 min. Revisa la puerta, el empaque y el motor.', 'Cerrada', @ahora - INTERVAL 50 MINUTE);
 
 INSERT INTO `historial_atencion_alertas` (`id_alerta`, `id_usuario`, `accion_tomada`, `comentario`, `fecha_registro`) VALUES
 (1, 2, 'Reconocer', 'Se dará salida primero a este lote (FEFO) y se pidió autorizar descuento.', @ahora - INTERVAL 450 MINUTE),

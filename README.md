@@ -66,6 +66,19 @@ Abre el .exe. **La primera vez** crea las tablas y carga los datos ficticios de 
 
 > La contraseña queda escrita en `conexion.ini`; compártela solo con el equipo. Como los datos son ficticios (RNF-013), el riesgo es bajo.
 
+### Mudar la base de Aiven a TiDB (sin perder datos)
+
+La prueba de Aiven se apaga cuando se acaban los créditos. Para pasar **todos** los datos (usuarios, lotes, movimientos, alertas, bitácora…) a TiDB Cloud Starter:
+
+1. Crea el clúster de TiDB (pasos 1 a 4 de la *Opción B*). No hace falta crear la base `gestor`: la mudanza la crea.
+2. Cierra el programa en todas las computadoras.
+3. En `conexion.ini`, deja `[base_datos]` con los datos de Aiven y agrega (o quita los `;` del ejemplo) la sección `[base_nueva]` con los datos de TiDB, igual que en la *Opción B*.
+4. Abre **`mudar_base.bat`** (o `GestorInventarios.exe --mudar-base`; desde el código: `python -m app.mudanza`).
+5. La herramienta crea las tablas en TiDB, copia cada tabla, compara cuántas filas hay en las dos bases y, si todo coincide, cambia `conexion.ini`: `[base_datos]` queda con TiDB, Aiven queda en `[base_anterior]` y el archivo anterior se guarda en `conexion.ini.respaldo`. **La base de Aiven solo se lee, nunca se modifica**, así que si algo falla se puede repetir.
+6. Copia el nuevo `conexion.ini` a las demás computadoras.
+
+Código: `app/mudanza.py` (probado de MySQL 8 a TiDB 8.5).
+
 **Opción sin internet (red local):** en una PC con MariaDB, todos ponen en `conexion.ini` la IP de esa PC (por ejemplo `servidor = 192.168.1.50`), su puerto y `ssl = no`. Esa PC debe estar prendida, con el puerto permitido en el firewall y un usuario de MariaDB que acepte conexiones de la red.
 
 ## 3. Descargar y abrir el .exe (Windows)
@@ -188,7 +201,7 @@ API: `POST /api/lecturas` con JSON `{"id_equipo": 1, "temperatura": 3.2, "marca_
 
 | Mensaje | Solución |
 |---|---|
-| `No se pudo conectar con la base de datos` | Revisa internet y los datos de `conexion.ini` (servidor, puerto, usuario, contraseña, `ssl = si` para Aiven). En Aiven, que el servicio diga **Running**; en TiDB, que el usuario lleve el prefijo (`xxxx.root`). Con MariaDB local, que el servicio esté encendido. |
+| `No se pudo conectar con la base de datos` | Revisa internet y los datos de `conexion.ini` (servidor, puerto, usuario, contraseña, `ssl = si` para Aiven y TiDB). En Aiven, que el servicio diga **Running**; en TiDB, que el usuario lleve el prefijo (`xxxx.root`). Con MariaDB local, que el servicio esté encendido. |
 | Windows no abre la ventana | Se abre el navegador como respaldo. Revisa `gestor.log`; en Windows 10 antiguo puede faltar *Microsoft Edge WebView2 Runtime* (se descarga gratis de Microsoft). |
 | `'python' no se reconoce como un comando` | Reinstala Python marcando "Add python.exe to PATH". |
 | Puerto 5000 ocupado | La aplicación elige otro puerto libre sola. Para fijar uno, cambia `puerto` en la sección `[aplicacion]` de `conexion.ini`. |

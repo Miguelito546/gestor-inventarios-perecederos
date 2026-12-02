@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block titulo %}Predicción (IA){% endblock %}
+{% block titulo %}Predicción{% endblock %}
 {% block contenido %}
-<h1>Predicción con inteligencia artificial <span class="codigo-rf">RF-004</span></h1>
+<h1>Predicción de consumo y merma <span class="codigo-rf">RF-004</span></h1>
 <p>El sistema aprende de los consumos de las <b>últimas 4 semanas</b> (cuánto se usa en promedio y qué días se usa más)
   y simula, siguiendo FEFO, qué parte de cada lote se alcanzará a usar antes de vencer. Funciona sin internet.</p>
 
@@ -47,7 +47,7 @@
 
 <section class="tarjeta">
   <h2>Tendencia de temperatura (detección temprana)</h2>
-  <p class="tenue">La IA revisa las lecturas de los últimos {{ ia.VENTANA_TENDENCIA_MIN }} min de cada equipo. Si la temperatura sigue en rango pero va a salir en {{ ia.AVISO_ANTES_MIN }} min o menos, crea la alerta <b>Riesgo de falla de frío (IA)</b>.</p>
+  <p class="tenue">El sistema revisa las lecturas de los últimos {{ ia.VENTANA_TENDENCIA_MIN }} min de cada equipo. Si la temperatura sigue en rango pero va a salir en {{ ia.AVISO_ANTES_MIN }} min o menos, crea la alerta <b>Riesgo de falla de frío</b>.</p>
   <table class="tabla">
     <tr><th>Equipo</th><th>Última lectura</th><th>Rango</th><th>Tendencia</th><th>Diagnóstico</th></tr>
     {% for t in tendencias %}

@@ -101,7 +101,7 @@ def control_simulador():
             abort(400)
         simulador.cambiar_modo(base, id_equipo, modo)
         textos = {"normal": "envía temperaturas normales", "falla": "simula una falla de frío",
-                  "calentando": "se calienta poco a poco (para ver el aviso de la IA)",
+                  "calentando": "se calienta poco a poco (para ver el aviso preventivo)",
                   "sin_senal": "dejó de enviar lecturas"}
         flash(f"{equipo['nombre_equipo']} ahora {textos[modo]}.", "ok")
         return redirect(url_for("monitoreo.control_simulador"))

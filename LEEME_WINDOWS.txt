@@ -6,7 +6,7 @@ GESTOR DE INVENTARIOS PERECEDEROS - Versión para Windows
 
 2. Abre conexion.ini con el Bloc de notas y escribe los datos de la base
    de datos compartida (los mismos en TODAS las computadoras).
-   Si usas la base en la nube (Aiven), pon también "ssl = si".
+   Si usas la base en la nube (TiDB Cloud o Aiven), pon también "ssl = si".
 
 3. Da doble clic en GestorInventarios.exe.
    - La primera vez, Windows puede mostrar "Windows protegió tu PC":
@@ -21,5 +21,17 @@ Menú "Opciones" de la ventana:
    - Abrir también en el navegador
    - Editar conexion.ini
    - Abrir la carpeta del programa
+
+MUDAR LA BASE A TiDB (copiar todos los datos de Aiven a TiDB Cloud)
+   1. Crea el clúster gratis en https://tidbcloud.com (Starter) y en
+      "Connect" genera la contraseña. Copia HOST, PORT y USERNAME.
+   2. Cierra el programa en TODAS las computadoras.
+   3. En conexion.ini deja [base_datos] como está (Aiven) y quita los ";"
+      del bloque [base_nueva]; escribe ahí los datos de TiDB
+      (nombre_base = gestor, ssl = si).
+   4. Doble clic en mudar_base.bat y confirma. Al terminar, conexion.ini
+      ya apunta a TiDB (los datos de Aiven quedan en [base_anterior] y hay
+      una copia en conexion.ini.respaldo).
+   5. Copia ese conexion.ini a las demás computadoras.
 
 Si algo falla, revisa el archivo gestor.log que aparece en esta carpeta.
