@@ -21,7 +21,7 @@
   --c-primario-activo: #1b2b21;
   --c-primario-suave: #e3eee5;
   --c-primario-texto: #2d5e40;    /* texto verde sobre fondos suaves (6.3:1) */
-  --c-sobre-primario: #ffffff;
+  --c-sobre-primario: #03140a;
   --c-acento: #176b5c;            /* enlaces e información: verde azulado del logotipo (6.4:1) */
   --c-acento-suave: #e1f0ec;
   /* Estados (rojo, ámbar y morado se conservan para que las alertas se distingan del verde de marca) */
@@ -75,40 +75,42 @@
 }
 
 /* ---------- 2. Modo oscuro (sigue al sistema o al botón de tema) ---------- */
+/* Fondo negro con el verde como color protagonista: botones, menú activo, insignias y enlaces.
+   #050505 fondo · #111111 tarjetas · #22c55e verde de acción (texto casi negro encima, 9:1) · #4ade80 texto verde. */
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-  --c-primario: #527d61; --c-primario-hover: #5e8b6d; --c-primario-activo: #476d55; --c-primario-suave: #223a2b; --c-primario-texto: #a7c5a9;
-  --c-sobre-primario: #ffffff;
-  --c-acento: #8fcfbd; --c-acento-suave: #1b3530;
-  --c-exito: #6fcf97; --c-exito-suave: #17331f;
-  --c-aviso: #e9b85a; --c-aviso-suave: #342b15;
-  --c-peligro: #ff7a70; --c-peligro-suave: #3a1f1d;
-  --c-retenido: #c9a2e0; --c-retenido-suave: #2c2234;
-  --c-naranja: #f0a060; --c-naranja-suave: #36261a;
-  --c-fondo: #101b15; --c-superficie: #1b2b21; --c-superficie-2: #20332a; --c-superficie-3: #284332;
-  --c-texto: #e6efe7; --c-texto-tenue: #9fb8a6; --c-borde: #2c4636; --c-borde-fuerte: #3d5c49;
-  --c-lateral: #0c1510; --c-lat-borde: #1f3328; --c-lat-hover: #1b2b21; --c-lat-activo: #284332;
-  --c-esqueleto: #284332; --c-esqueleto-brillo: #33523f;
+  --c-primario: #22c55e; --c-primario-hover: #3ddc78; --c-primario-activo: #16a34a; --c-primario-suave: #0c2416; --c-primario-texto: #4ade80;
+  --c-sobre-primario: #03140a;
+  --c-acento: #5eead4; --c-acento-suave: #0a2421;
+  --c-exito: #4ade80; --c-exito-suave: #0d2616;
+  --c-aviso: #e9b85a; --c-aviso-suave: #2a2210;
+  --c-peligro: #ff7a70; --c-peligro-suave: #2e1412;
+  --c-retenido: #c9a2e0; --c-retenido-suave: #221a29;
+  --c-naranja: #f0a060; --c-naranja-suave: #2a1c10;
+  --c-fondo: #050505; --c-superficie: #111111; --c-superficie-2: #161616; --c-superficie-3: #1e1e1e;
+  --c-texto: #ededed; --c-texto-tenue: #a3a3a3; --c-borde: #262626; --c-borde-fuerte: #3a3a3a;
+  --c-lateral: #000000; --c-lat-borde: #1a1a1a; --c-lat-texto: #e5e5e5; --c-lat-tenue: #4ade80; --c-lat-hover: #141414; --c-lat-activo: #0f2a19;
+  --c-esqueleto: #1e1e1e; --c-esqueleto-brillo: #2a2a2a;
   --sombra-sm: 0 1px 2px rgba(0, 0, 0, .4); --sombra-md: 0 4px 14px rgba(0, 0, 0, .45); --sombra-lg: 0 12px 32px rgba(0, 0, 0, .6);
-  --anillo: 0 0 0 3px rgba(167, 197, 169, .5);
+  --anillo: 0 0 0 3px rgba(34, 197, 94, .5);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --c-primario: #527d61; --c-primario-hover: #5e8b6d; --c-primario-activo: #476d55; --c-primario-suave: #223a2b; --c-primario-texto: #a7c5a9;
-    --c-sobre-primario: #ffffff;
-    --c-acento: #8fcfbd; --c-acento-suave: #1b3530;
-    --c-exito: #6fcf97; --c-exito-suave: #17331f;
-    --c-aviso: #e9b85a; --c-aviso-suave: #342b15;
-    --c-peligro: #ff7a70; --c-peligro-suave: #3a1f1d;
-    --c-retenido: #c9a2e0; --c-retenido-suave: #2c2234;
-    --c-naranja: #f0a060; --c-naranja-suave: #36261a;
-    --c-fondo: #101b15; --c-superficie: #1b2b21; --c-superficie-2: #20332a; --c-superficie-3: #284332;
-    --c-texto: #e6efe7; --c-texto-tenue: #9fb8a6; --c-borde: #2c4636; --c-borde-fuerte: #3d5c49;
-    --c-lateral: #0c1510; --c-lat-borde: #1f3328; --c-lat-hover: #1b2b21; --c-lat-activo: #284332;
-    --c-esqueleto: #284332; --c-esqueleto-brillo: #33523f;
+    --c-primario: #22c55e; --c-primario-hover: #3ddc78; --c-primario-activo: #16a34a; --c-primario-suave: #0c2416; --c-primario-texto: #4ade80;
+    --c-sobre-primario: #03140a;
+    --c-acento: #5eead4; --c-acento-suave: #0a2421;
+    --c-exito: #4ade80; --c-exito-suave: #0d2616;
+    --c-aviso: #e9b85a; --c-aviso-suave: #2a2210;
+    --c-peligro: #ff7a70; --c-peligro-suave: #2e1412;
+    --c-retenido: #c9a2e0; --c-retenido-suave: #221a29;
+    --c-naranja: #f0a060; --c-naranja-suave: #2a1c10;
+    --c-fondo: #050505; --c-superficie: #111111; --c-superficie-2: #161616; --c-superficie-3: #1e1e1e;
+    --c-texto: #ededed; --c-texto-tenue: #a3a3a3; --c-borde: #262626; --c-borde-fuerte: #3a3a3a;
+    --c-lateral: #000000; --c-lat-borde: #1a1a1a; --c-lat-texto: #e5e5e5; --c-lat-tenue: #4ade80; --c-lat-hover: #141414; --c-lat-activo: #0f2a19;
+    --c-esqueleto: #1e1e1e; --c-esqueleto-brillo: #2a2a2a;
     --sombra-sm: 0 1px 2px rgba(0, 0, 0, .4); --sombra-md: 0 4px 14px rgba(0, 0, 0, .45); --sombra-lg: 0 12px 32px rgba(0, 0, 0, .6);
-    --anillo: 0 0 0 3px rgba(167, 197, 169, .5);
+    --anillo: 0 0 0 3px rgba(34, 197, 94, .5);
   }
 }
 
@@ -487,6 +489,15 @@ tr.tenue td { color: var(--c-texto-tenue); }
 .login-puntos li::before {
   content: "✓"; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
   background: #284332; color: #a7c5a9; font-size: .8rem; font-weight: var(--fw-fuerte); box-shadow: inset 0 0 0 1px #527d61;
+}
+/* Modo oscuro: panel de marca negro con resplandor verde */
+:root[data-tema="oscuro"] .login-marca { background: radial-gradient(110% 80% at 0% 0%, #0f3a20 0%, #07160d 40%, #000000 100%); }
+:root[data-tema="oscuro"] .login-marca p:not(.login-lema) { color: #86efac; }
+:root[data-tema="oscuro"] .login-puntos li::before { background: #0c2416; color: #4ade80; box-shadow: inset 0 0 0 1px #16a34a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) .login-marca { background: radial-gradient(110% 80% at 0% 0%, #0f3a20 0%, #07160d 40%, #000000 100%); }
+  :root:not([data-tema="claro"]) .login-marca p:not(.login-lema) { color: #86efac; }
+  :root:not([data-tema="claro"]) .login-puntos li::before { background: #0c2416; color: #4ade80; box-shadow: inset 0 0 0 1px #16a34a; }
 }
 .login-formulario { display: flex; flex-direction: column; justify-content: center; gap: var(--sp-4); padding: var(--sp-6) var(--sp-5); max-width: 480px; width: 100%; margin: 0 auto; }
 .login-tema { display: flex; justify-content: flex-end; }
