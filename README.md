@@ -197,6 +197,25 @@ python simulador_iot.py --una 1 9.5
 
 API: `POST /api/lecturas` con JSON `{"id_equipo": 1, "temperatura": 3.2, "marca_tiempo": "2026-10-25T10:30:00"}` (la marca de tiempo es opcional) y el encabezado `X-Token: simulador-demo`.
 
+## 7b. Apagar a distancia las copias repartidas (interruptor remoto)
+
+Cada computadora que abre CeroMerma queda anotada en la tabla `licencias` de la base. Al abrir, y después cada minuto, la aplicación revisa si su copia sigue activa. Si está desactivada, muestra «Esta versión ya no está disponible» y se cierra en 15 segundos. **No borra nada** de esa computadora; al volver a activarla funciona otra vez.
+
+**Desde la aplicación:** entra como Administrador › *Copias de la aplicación*. Ahí puedes desactivar o activar cada computadora, ponerle una nota («laptop de Alfredo»), desactivar todas menos la tuya, y decidir si las computadoras que la abran por primera vez entran activas o desactivadas. La copia que estás usando no se puede desactivar desde ahí.
+
+**Desde la consola SQL de TiDB** (por si no puedes entrar a la app):
+
+```sql
+SELECT id_copia, equipo, usuario_windows, activa, ultima_vez, nota FROM licencias;
+UPDATE licencias SET activa = 0 WHERE id_copia = 'XXXX-XXXX-XXXX-XXXX';  -- apagar una
+UPDATE licencias SET activa = 1 WHERE id_copia = 'XXXX-XXXX-XXXX-XXXX';  -- encenderla
+UPDATE licencias SET activa = 0;                                         -- apagar todas
+UPDATE licencias SET activa = 1;                                         -- encender todas
+UPDATE licencias_ajustes SET valor = '0' WHERE clave = 'nuevas_activas'; -- las nuevas entran apagadas (1 = encendidas)
+```
+
+El código de cada copia lo calcula la propia computadora (a partir del identificador de Windows), así que borrar y volver a copiar CeroMerma.exe no la «revive». Solo funciona en las copias generadas con esta versión o posteriores: para las anteriores, la única forma de apagarlas es cambiar la contraseña del usuario de la base en TiDB.
+
 ## 8. Problemas comunes
 
 | Mensaje | Solución |

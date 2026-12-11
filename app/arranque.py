@@ -6,7 +6,7 @@ import threading
 from werkzeug.serving import make_server
 
 import configuracion as cfg
-from . import crear_app, motor, simulador
+from . import crear_app, licencia, motor, simulador
 from .bd import preparar_base
 
 log = logging.getLogger("arranque")
@@ -24,13 +24,17 @@ def puerto_libre(preferido):
     raise OSError("No hay puertos libres")
 
 
-def preparar(reiniciar=False):
+def preparar(reiniciar=False, al_desactivar=None):
     """Conecta con la base (la crea con datos de prueba si está vacía) y arranca los procesos automáticos.
 
-    Lanza ConnectionError con un mensaje claro si no se puede conectar.
+    Lanza ConnectionError con un mensaje claro si no se puede conectar, y
+    licencia.CopiaDesactivada si esta copia se apagó a distancia (app/licencia.py).
+    al_desactivar(mensaje) se llama si la copia se apaga mientras está abierta.
     """
     if preparar_base(reiniciar):
         log.info("Base de datos creada con los datos ficticios de prueba")
+    licencia.revisar_al_abrir()
+    licencia.vigilar(al_desactivar)
     motor.iniciar()
     if cfg.SIMULADOR_INTEGRADO:
         simulador.iniciar()

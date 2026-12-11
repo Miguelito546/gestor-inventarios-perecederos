@@ -228,6 +228,8 @@ def migrar_estructura():
         c.execute(TABLAS_EXTRA)
         c.execute(TABLA_PERMISOS)
         c.execute(TABLA_ACEPTACIONES)
+        from .licencia import crear_tablas as tablas_licencias  # [v6] interruptor remoto de copias
+        tablas_licencias(c)
         if _tipo_columna(c, "usuarios", "intentos_fallidos") is None:
             c.execute("ALTER TABLE usuarios ADD COLUMN intentos_fallidos INT NOT NULL DEFAULT 0")
         if _tipo_columna(c, "usuarios", "bloqueado_hasta") is None:

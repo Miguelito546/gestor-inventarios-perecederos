@@ -10,6 +10,7 @@ import webbrowser
 
 import configuracion as cfg
 from app.arranque import crear_servidor, ip_local, preparar, puerto_libre
+from app.licencia import CopiaDesactivada, id_copia
 
 
 def main():
@@ -18,6 +19,10 @@ def main():
         preparar(reiniciar="--reiniciar" in sys.argv)
     except ConnectionError as e:
         print("\n[ERROR]", e, "\n")
+        input("Presiona Enter para salir...")
+        sys.exit(1)
+    except CopiaDesactivada as e:
+        print(f"\n[{e}] Esta copia fue desactivada por el administrador. Código: {id_copia()}\n")
         input("Presiona Enter para salir...")
         sys.exit(1)
 

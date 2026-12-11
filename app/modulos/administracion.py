@@ -398,3 +398,70 @@ def reiniciar_demo():
     session.clear()
     flash("Datos de demostración recargados. Inicia sesión de nuevo.", "ok")
     return redirect(url_for("auth.login"))
+
+
+# ---------------------------------------------------------------- Interruptor remoto de copias (app/licencia.py)
+MINUTOS_ABIERTA = 3  # si se reportó hace menos de esto, la copia está abierta ahora
+
+
+@bp.route("/copias", methods=["GET", "POST"])
+@requiere_permiso("admin.usuarios")
+def copias():
+    from .. import licencia
+
+    base = bd()
+    yo = usuario()["id_usuario"]
+    esta = licencia.id_copia()
+    if request.method == "POST":
+        accion = request.form.get("accion")
+        id_copia = request.form.get("id_copia", "")
+        if accion in ("desactivar", "activar") and id_copia:
+            if accion == "desactivar" and id_copia == esta:
+                flash("No puedes desactivar la copia que estás usando ahora.", "error")
+            else:
+                fila = base.q1("SELECT equipo FROM licencias WHERE id_copia = %s", (id_copia,))
+                if fila:
+                    base.ex("UPDATE licencias SET activa = %s, fecha_cambio = NOW() WHERE id_copia = %s",
+                            (1 if accion == "activar" else 0, id_copia))
+                    texto = "activó" if accion == "activar" else "desactivó"
+                    auditar(base, yo, "licencias", "UPDATE", f"Se {texto} la copia {id_copia} ({fila['equipo']})")
+                    flash(f"Copia de {fila['equipo']} {'activada' if accion == 'activar' else 'desactivada'}. "
+                          + ("Se cerrará en menos de un minuto si está abierta." if accion == "desactivar" else
+                             "Ya se puede abrir de nuevo."), "ok")
+        elif accion == "nota" and id_copia:
+            base.ex("UPDATE licencias SET nota = %s WHERE id_copia = %s",
+                    ((request.form.get("nota") or "").strip()[:200] or None, id_copia))
+            flash("Nota guardada.", "ok")
+        elif accion == "desactivar_todas":
+            if request.form.get("confirmacion", "").strip().upper() != "DESACTIVAR":
+                flash("Escribe DESACTIVAR para confirmar.", "error")
+            else:
+                n = base.ex("UPDATE licencias SET activa = 0, fecha_cambio = NOW() WHERE activa = 1 AND id_copia <> %s",
+                            (esta,))
+                base.ex("UPDATE licencias_ajustes SET valor = '0' WHERE clave = 'nuevas_activas'")
+                auditar(base, yo, "licencias", "UPDATE",
+                        f"Se desactivaron todas las copias menos la de este equipo ({n or 0}); las nuevas entran desactivadas")
+                flash("Todas las demás copias quedaron desactivadas y las computadoras nuevas no podrán entrar. "
+                      "Las que estén abiertas se cerrarán en menos de un minuto.", "ok")
+        elif accion == "activar_todas":
+            n = base.ex("UPDATE licencias SET activa = 1, fecha_cambio = NOW() WHERE activa = 0")
+            base.ex("UPDATE licencias_ajustes SET valor = '1' WHERE clave = 'nuevas_activas'")
+            auditar(base, yo, "licencias", "UPDATE", f"Se activaron todas las copias ({n or 0}); las nuevas entran activas")
+            flash("Todas las copias quedaron activas, y las computadoras nuevas también podrán entrar.", "ok")
+        elif accion == "ajustes":
+            nuevas = "1" if request.form.get("nuevas_activas") == "1" else "0"
+            mensaje = (request.form.get("mensaje") or "").strip()[:255] or licencia.MENSAJE_POR_DEFECTO
+            base.ex("REPLACE INTO licencias_ajustes (clave, valor) VALUES ('nuevas_activas', %s), ('mensaje', %s)",
+                    (nuevas, mensaje))
+            auditar(base, yo, "licencias_ajustes", "UPDATE",
+                    f"Copias nuevas: {'activas' if nuevas == '1' else 'desactivadas'}; mensaje: «{mensaje}»")
+            flash("Ajustes guardados.", "ok")
+        return redirect(url_for("admin.copias"))
+
+    lista = base.q("SELECT *, TIMESTAMPDIFF(MINUTE, ultima_vez, NOW()) AS minutos FROM licencias "
+                   "ORDER BY activa DESC, ultima_vez DESC")
+    for c in lista:
+        c["abierta"] = c["minutos"] is not None and 0 <= c["minutos"] < MINUTOS_ABIERTA
+    datos = {f["clave"]: f["valor"] for f in base.q("SELECT clave, valor FROM licencias_ajustes")}
+    return render_template("copias.html", copias=lista, esta=esta, ajustes=datos,
+                           mensaje_defecto=licencia.MENSAJE_POR_DEFECTO, minutos_abierta=MINUTOS_ABIERTA)
