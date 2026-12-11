@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}Copias de la aplicación{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div><h1>Copias de la aplicación</h1>
+    <p>Cada computadora que abre CeroMerma aparece aquí. Si desactivas una, muestra «{{ ajustes.mensaje or mensaje_defecto }}» y se cierra en menos de un minuto.
+      No se borra nada de esa computadora: puedes volver a activarla cuando quieras.</p></div>
+</div>
+
+<div class="tabla-scroll"><table class="tabla">
+  <tr><th>Computadora</th><th>Código</th><th>Última vez abierta</th><th>Estado</th><th>Nota</th><th></th></tr>
+  {% for c in copias %}
+  <tr class="{{ 'tenue' if not c.activa }}">
+    <td><b>{{ c.equipo or '—' }}</b>{% if c.id_copia == esta %} <span class="etiqueta verde">Esta computadora</span>{% endif %}
+      <small class="tenue" style="display:block">Usuario de Windows: {{ c.usuario_windows or '—' }} · versión {{ c.version_app or '—' }}</small></td>
+    <td><code>{{ c.id_copia }}</code></td>
+    <td>{{ c.ultima_vez|fecha }}{% if c.abierta %} <span class="etiqueta verde">Abierta ahora</span>{% endif %}
+      <small class="tenue" style="display:block">Primera vez: {{ c.primera_vez|fecha(false) }}</small></td>
+    <td>{% if c.activa %}<span class="etiqueta verde">Activa</span>{% else %}<span class="etiqueta rojo">Desactivada</span>{% endif %}
+      {% if c.fecha_cambio %}<small class="tenue" style="display:block">desde {{ c.fecha_cambio|fecha }}</small>{% endif %}</td>
+    <td><form method="post" class="filtros">
+        <input type="hidden" name="accion" value="nota"><input type="hidden" name="id_copia" value="{{ c.id_copia }}">
+        <input aria-label="Nota de {{ c.equipo }}" name="nota" value="{{ c.nota or '' }}" maxlength="200" placeholder="Ej.: laptop de Alfredo">
+        <button class="btn chico claro">Guardar</button></form></td>
+    <td><form method="post">
+        <input type="hidden" name="id_copia" value="{{ c.id_copia }}">
+        {% if c.activa %}
+          {% if c.id_copia == esta %}<small class="tenue">La estás usando</small>
+          {% else %}<button class="btn chico rojo" name="accion" value="desactivar">Desactivar</button>{% endif %}
+        {% else %}<button class="btn chico" name="accion" value="activar">Activar</button>{% endif %}
+      </form></td>
+  </tr>
+  {% else %}<tr class="fila-vacia"><td colspan="6">{{ vacio("Todavía no se ha abierto ninguna copia con esta versión.") }}</td></tr>{% endfor %}
+</table></div>
+
+<div class="rejilla">
+<section class="tarjeta">
+  <h2>Computadoras nuevas y mensaje</h2>
+  <form method="post" class="formulario">
+    <input type="hidden" name="accion" value="ajustes">
+    <label>Cuando una computadora abre CeroMerma por primera vez
+      <select name="nuevas_activas">
+        <option value="1" {% if ajustes.nuevas_activas != '0' %}selected{% endif %}>Entra activa (puede usarla)</option>
+        <option value="0" {% if ajustes.nuevas_activas == '0' %}selected{% endif %}>Entra desactivada (tú decides si la activas)</option>
+      </select></label>
+    <label>Mensaje que ve una copia desactivada
+      <input name="mensaje" value="{{ ajustes.mensaje or mensaje_defecto }}" maxlength="255"></label>
+    <button class="btn">Guardar</button>
+  </form>
+</section>
+<section class="tarjeta peligro">
+  <h2>Todas a la vez</h2>
+  <p>Desactiva todas las copias menos la de esta computadora. Las computadoras nuevas también entrarán desactivadas.</p>
+  <form method="post" class="filtros">
+    <input type="hidden" name="accion" value="desactivar_todas">
+    <label>Escribe DESACTIVAR para confirmar <input name="confirmacion" required></label>
+    <button class="btn rojo">Desactivar todas</button>
+  </form>
+  <form method="post" class="filtros">
+    <input type="hidden" name="accion" value="activar_todas">
+    <button class="btn claro">Activar todas</button>
+    <small class="tenue">También deja entrar a las computadoras nuevas.</small>
+  </form>
+</section>
+</div>
+{% endblock %}

@@ -34,4 +34,9 @@ MUDAR LA BASE A TiDB (copiar todos los datos de Aiven a TiDB Cloud)
       una copia en conexion.ini.respaldo).
    5. Copia ese conexion.ini a las demás computadoras.
 
+COPIAS DESACTIVADAS
+Si al abrir aparece "Esta versión ya no está disponible", el administrador desactivó
+esta copia. No se borró nada de la computadora. Dale al administrador el código que
+aparece en pantalla para que la vuelva a activar (Administración > Copias de la aplicación).
+
 Si algo falla, revisa el archivo gestor.log que aparece en esta carpeta.

@@ -73,6 +73,10 @@ class Api:
     def abrir_carpeta(self):
         abrir_archivo(cfg.CARPETA_BASE)
 
+    def cerrar(self):
+        """Botón «Cerrar» del aviso de copia desactivada."""
+        os._exit(0)
+
     def guardar_archivo(self, nombre, datos_base64):
         """Guarda un reporte (PDF o CSV) con el cuadro "Guardar como" de Windows.
 
@@ -183,12 +187,37 @@ def pantalla_error(mensaje):
 </div></body></html>"""
 
 
+def pantalla_desactivada(mensaje):
+    """Aviso cuando esta copia se apagó desde la base (app/licencia.py). No borra nada."""
+    from app.licencia import SEGUNDOS_ANTES_DE_CERRAR, id_copia
+
+    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">{ESTILO}</head>
+<body><div class="caja" role="alert"><h1>{html.escape(mensaje)}</h1>
+<p>Esta copia de {TITULO} fue desactivada por el administrador y ya no se puede usar.
+No se borró ningún archivo ni dato de esta computadora.</p>
+<p>Si crees que es un error, comunícate con el administrador y dale este código:</p>
+<p><code>{html.escape(id_copia())}</code></p>
+<p>El programa se cerrará en <b id="seg">{SEGUNDOS_ANTES_DE_CERRAR}</b> segundos.</p>
+<button onclick="pywebview.api.cerrar()">Cerrar ahora</button>
+</div>
+<script>
+  let s = {SEGUNDOS_ANTES_DE_CERRAR};
+  setInterval(() => {{ if (s > 0) document.getElementById("seg").textContent = --s; }}, 1000);
+</script></body></html>"""
+
+
+def cerrar_en_segundos():
+    from app.licencia import SEGUNDOS_ANTES_DE_CERRAR
+
+    threading.Timer(SEGUNDOS_ANTES_DE_CERRAR, lambda: os._exit(0)).start()
+
+
 # ------------------------------------------------------------------ Arranque
-def arrancar_aplicacion():
+def arrancar_aplicacion(al_desactivar=None):
     """Conecta con la base, arranca el servidor interno y devuelve la dirección local."""
     from app.arranque import iniciar_servidor_en_segundo_plano, preparar, puerto_libre
 
-    preparar()
+    preparar(al_desactivar=al_desactivar)
     puerto = puerto_libre(cfg.PUERTO_APP)
     iniciar_servidor_en_segundo_plano(puerto)
     estado["url"] = f"http://127.0.0.1:{puerto}"
@@ -218,10 +247,18 @@ def modo_ventana(webview):
                                     min_size=(900, 600), menu=menu, text_select=True)
     estado["ventana"] = ventana
 
+    def desactivada(mensaje):
+        ventana.load_html(pantalla_desactivada(mensaje))
+
     def al_iniciar():
+        from app.licencia import CopiaDesactivada
+
         try:
             # «?origen=escritorio»: la bitácora anota que se usó la ventana del .exe
-            ventana.load_url(arrancar_aplicacion() + "/?origen=escritorio")
+            ventana.load_url(arrancar_aplicacion(desactivada) + "/?origen=escritorio")
+        except CopiaDesactivada as e:
+            desactivada(str(e))
+            cerrar_en_segundos()
         except Exception as e:  # sin conexión, contraseña incorrecta, etc.
             log.exception("No se pudo iniciar")
             ventana.load_html(pantalla_error(str(e)))
@@ -241,8 +278,18 @@ def modo_navegador_con_aviso():
         raiz.iconbitmap(str(_RAIZ / "recursos" / "icono.ico"))
     except Exception:  # noqa: BLE001  sin ícono no pasa nada
         pass
+    from app.licencia import CopiaDesactivada, id_copia
+
+    def desactivada(mensaje):
+        raiz.after(0, lambda: messagebox.showerror(TITULO, f"{mensaje}\n\nEsta copia fue desactivada por el "
+                                                           f"administrador. Código: {id_copia()}"))
+
     try:
-        url = arrancar_aplicacion().replace("127.0.0.1", "localhost")
+        url = arrancar_aplicacion(desactivada).replace("127.0.0.1", "localhost")
+    except CopiaDesactivada as e:
+        messagebox.showerror(TITULO, f"{e}\n\nEsta copia fue desactivada por el administrador. "
+                                     f"No se borró nada de esta computadora.\nCódigo: {id_copia()}")
+        return
     except Exception as e:
         messagebox.showerror(TITULO, f"No se pudo conectar con la base de datos.\n\n{e}\n\n"
                                      f"Revisa {cfg.ARCHIVO_CONEXION} y vuelve a abrir el programa.")

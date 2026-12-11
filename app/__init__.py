@@ -110,6 +110,16 @@ def crear_app():
     def clase_sev(v):
         return SEVERIDAD_CLASE.get(v, "gris")
 
+    # --- Interruptor remoto: copia desactivada desde la base (app/licencia.py) ---
+    @app.before_request
+    def copia_desactivada():
+        from . import licencia
+        if licencia.estado["bloqueada"] and request.endpoint != "static":
+            g.usuario = None
+            return render_template("error.html", titulo=licencia.estado["mensaje"],
+                                   mensaje="Esta copia de CeroMerma fue desactivada por el administrador. "
+                                           "No se borró ningún dato de esta computadora."), 503
+
     # --- Sesión e inactividad (RF-001) ---
     @app.before_request
     def cargar_usuario():
